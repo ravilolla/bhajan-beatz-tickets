@@ -39,6 +39,16 @@
       <div class="bar"><i id="fill" style="width:0"></i></div>
       <p style="color:var(--muted);font-size:14px;margin:10px 0 0" id="sub"></p>
     </div>
+    <div class="card" id="rsvpCard" style="display:none">
+      <h3>Reconfirmation <span id="rBy" style="color:var(--muted);font-weight:400;font-size:13px"></span></h3>
+      <div class="stats" style="margin-bottom:8px">
+        <div class="stat"><b id="rYes">–</b><span>seats coming</span></div>
+        <div class="stat"><b id="rNo">–</b><span>seats released</span></div>
+        <div class="stat"><b id="rWait">–</b><span>seats, no reply</span></div>
+        <div class="stat"><b id="rAsked">–</b><span>emailed</span></div>
+      </div>
+      <p style="color:var(--muted);font-size:14px;margin:0" id="rSub"></p>
+    </div>
     <div class="card" id="moneyCard" style="display:none">
       <h3>Payments</h3>
       <div class="stats" style="margin-bottom:8px">
@@ -80,6 +90,12 @@
       (r.arrivedSeats ? ' · ' + r.arrivedRegs + ' parties arrived, ' + (r.seats - r.arrivedSeats) + ' seats not yet arrived' : '');
 
     renderMoney(r);
+    if (r.rsvp) {
+      var x = r.rsvp; $('rsvpCard').style.display = 'block'; $('rBy').textContent = '· reply by ' + x.by;
+      $('rYes').textContent = x.comingSeats; $('rNo').textContent = x.releasedSeats; $('rWait').textContent = x.noReplySeats; $('rAsked').textContent = x.asked;
+      $('rSub').textContent = x.asked || x.released ? x.coming + ' registrations said yes · ' + x.released + ' released their seats · ' + x.noReply + ' have not replied yet (send a reminder from the Sheet menu).'
+        : 'Reconfirm emails have not been sent yet. Send them from the Sheet: Bhajan Beatz menu → Reconfirm.';
+    }
     var days = Object.keys(r.byDay).sort(), bars = $('bars'); bars.innerHTML = '';
     var max = Math.max.apply(null, days.map(function (d) { return r.byDay[d]; }).concat([1]));
     days.forEach(function (d) { var b = document.createElement('div'); b.style.height = Math.max(4, r.byDay[d] / max * 100) + '%'; b.title = d + ': ' + r.byDay[d] + ' seats'; bars.appendChild(b); });

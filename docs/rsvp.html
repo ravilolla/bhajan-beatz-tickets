@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bhajan Beatz · Please reconfirm</title><meta name="robots" content="noindex"><link rel="stylesheet" href="style.css?v=mxcdjkuq"><script src="config.js?v=mxcdjkuq"></script><script src="api.js?v=mxcdjkuq"></script>
+<style>
+  .big { font-size:22px; font-weight:800; margin:10px 0 4px; }
+  .day { text-align:left; background:#1d0833; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-top:14px; font-size:15px; line-height:1.6; }
+  button.release { background:transparent; border:2px solid var(--pink); color:var(--pink); }
+</style></head>
+<body><div class="wrap">
+  <div class="brand">
+    <img class="logo" src="https://bjtickets.saisannidhiusa.org/banner.jpg" alt="Bhajan Beatz · Bhajan Jamming &amp; Clubbing">
+    <div class="k">PLEASE RECONFIRM</div>
+    <div class="when">Sunday, December 27, 2026 · 4 PM – 8 PM</div>
+    <div class="venue">&#128205; <a href="https://www.google.com/maps/search/?api=1&amp;query=24+Clapboard+Ridge+Rd,+Danbury,+CT" target="_blank" rel="noopener">UUCD, 24 Clapboard Ridge Rd, Danbury, CT</a></div>
+  </div>
+  <div class="card center" id="card"><p>Loading…</p></div>
+</div>
+<script>
+  var T = (new URLSearchParams(location.search).get('t') || ''), K = (new URLSearchParams(location.search).get('k') || ''), A = (new URLSearchParams(location.search).get('a') || ''), APP = (location.href.replace(/[^\/]*([?#].*)?$/, '') + 'ticket.html');
+  function $(id) { return document.getElementById(id); }
+  function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+  function seats(v) { return v.party + (v.party > 1 ? ' seats' : ' seat'); }
+  function busy(msg) { $('card').innerHTML = ''; $('card').appendChild(el('p', msg)); }
+  function fail(e) { var c = $('card'); c.innerHTML = ''; c.appendChild(el('span', 'Sorry', 'pill bad')); c.appendChild(el('p', String(e && e.message || e).replace(/^Error:\s*/, ''))); c.appendChild(el('p', 'You can also reply to your ticket email and we will update it for you.', 'fine')); }
+  function send(ans) { busy(ans === 'yes' ? 'Saving…' : 'Releasing your seat…'); google.script.run.withSuccessHandler(show).withFailureHandler(fail).rsvp(T, K, ans); }
+  function dayBox(v) {
+    var d = el('div', null, 'day');
+    [['🕓 ', v.arrival], ['📍 ', v.where], ['🎫 ', 'Bring your QR ticket (' + v.id + ') on your phone.']].forEach(function (x) { d.appendChild(el('div', x[0] + x[1])); });
+    var a = el('a', 'Open my ticket'); a.href = APP + '?t=' + encodeURIComponent(v.id); a.style.color = 'var(--gold)'; d.appendChild(a);
+    return d;
+  }
+  function show(v) {
+    var c = $('card'); c.innerHTML = '';
+    if (v.demo) c.appendChild(el('p', 'TEST ticket: nothing is saved.', 'pill warn'));
+    c.appendChild(el('p', 'Namaste ' + v.name + ',')); 
+    if (v.status === 'Cancelled') {
+      c.appendChild(el('div', 'Your ' + seats(v) + ' have been released', 'big'));
+      c.appendChild(el('p', 'Thank you so much for letting us know. Your seat goes to a family on the waitlist. We hope to see you at a future Sai Sannidhi event! 🙏'));
+      return;
+    }
+    if (v.status !== 'Confirmed') { c.appendChild(el('p', 'This registration is ' + v.status.toLowerCase() + ', so there is nothing to confirm yet.')); return; }
+    if (v.rsvp === 'Coming' && A !== 'no') {
+      c.appendChild(el('span', 'Confirmed ✓', 'pill ok'));
+      c.appendChild(el('div', 'Wonderful, see you on December 27!', 'big'));
+      c.appendChild(el('p', 'We have you down for ' + seats(v) + '.'));
+      c.appendChild(dayBox(v));
+      var ch = el('button', 'Plans changed? Release my seat', 'secondary'); ch.onclick = function () { A = 'no'; show(v); }; c.appendChild(ch);
+      return;
+    }
+    if (A === 'no') {
+      c.appendChild(el('div', 'Release your ' + seats(v) + '?', 'big'));
+      c.appendChild(el('p', 'Your ticket will be cancelled and the seat offered to a family on the waitlist. This can\'t be undone.'));
+      var r = el('button', 'Yes, release my ' + seats(v), 'release'); r.onclick = function () { send('no'); }; c.appendChild(r);
+      var y = el('button', 'Actually, I\'m coming', 'secondary'); y.onclick = function () { send('yes'); }; c.appendChild(y);
+      return;
+    }
+    c.appendChild(el('div', 'Are you still coming?', 'big'));
+    c.appendChild(el('p', 'Please confirm your ' + seats(v) + ' by ' + v.by + '.'));
+    var b1 = el('button', '✅ Yes, I\'m coming'); b1.onclick = function () { send('yes'); }; c.appendChild(b1);
+    var b2 = el('button', 'Can\'t make it, release my seat', 'release'); b2.onclick = function () { A = 'no'; show(v); }; c.appendChild(b2);
+    c.appendChild(dayBox(v));
+  }
+  if (!T || !K) fail('This link is incomplete. Please use the buttons in your email.');
+  else google.script.run.withSuccessHandler(function (v) {
+    // "Yes" from the email is saved straight away; "release" always asks once more on this page.
+    if (A === 'yes' && v.status === 'Confirmed' && v.rsvp !== 'Coming') send('yes'); else show(v);
+  }).withFailureHandler(fail).getRsvp(T, K);
+</script>
+</body></html>

@@ -104,16 +104,18 @@ if (host && !/\.github\.io$/.test(host)) fs.writeFileSync(path.join(out, 'CNAME'
 for (const img of ['logo.jpg', 'banner.jpg', 'promo.jpg', 'promo.mp4', 'flyer.jpg', 'flyer_thumb.jpg']) if (fs.existsSync(path.join(dir, img))) fs.copyFileSync(path.join(dir, img), path.join(out, img));
 
 const pages = { Register: ['index.html', 'Register'], Ticket: ['ticket.html', 'Your ticket'],
-                Door: ['door.html', 'Door check-in'], Report: ['report.html', 'Report'] };
+                Door: ['door.html', 'Door check-in'], Report: ['report.html', 'Report'],
+                RSVP: ['rsvp.html', 'Please reconfirm'] };
 for (const [src, [file, title]] of Object.entries(pages)) {
   let h = fs.readFileSync(path.join(dir, src + '.html'), 'utf8');
   h = h.replace('<base target="_top">', '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
-                '<title>Bhajan Beatz · ' + title + '</title>' + (src === 'Door' || src === 'Report' ? '<meta name="robots" content="noindex">' : ''))
+                '<title>Bhajan Beatz · ' + title + '</title>' + (src === 'Door' || src === 'Report' || src === 'RSVP' ? '<meta name="robots" content="noindex">' : ''))
        .replace("<?!= include('Style'); ?>", '<link rel="stylesheet" href="style.css?v=' + V + '"><script src="config.js?v=' + V + '"></script><script src="api.js?v=' + V + '"></script>')
        .replace(/<\?= S\.(\w+) \?>/g, (_, k) => typeof S[k] === 'number' ? String(S[k]) : esc(S[k]))
        .replace(/<\?= priceLabel \?>/g, esc(priceLabel))
        .replace(/<\?= appUrl \?>/g, "(location.href.replace(/[^\\/]*([?#].*)?$/, '') + 'ticket.html')")
-       .replace(/<\?= ticketId \?>/g, "(new URLSearchParams(location.search).get('t') || '')");
+       .replace(/<\?= ticketId \?>/g, "(new URLSearchParams(location.search).get('t') || '')")
+       .replace(/<\?= rsvp([TKA]) \?>/g, (_, x) => "(new URLSearchParams(location.search).get('" + x.toLowerCase() + "') || '')");
   if (/<\?/.test(h)) throw new Error(src + ': unconverted template tag left: ' + h.match(/<\?[^>]*\?>/)[0]);
   fs.writeFileSync(path.join(out, file), h);
 }

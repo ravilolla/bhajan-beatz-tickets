@@ -7,6 +7,7 @@
  *   <url>?t=BB-XXXXXX  An attendee's ticket (QR code). Volunteers who unlocked
  *                      the door PIN on their phone also see a "Check in" button here.
  *   <url>?page=door    Door desk: PIN unlock, live counts, search by name/email/ticket.
+ *   <url>?page=rsvp&t=..&k=..  Reconfirm page (from the reconfirm email): "I'm coming" / "Release my seat".
  *   <url>?page=report  Organizer report (same door PIN): totals, sign-ups per day, party sizes, arrivals.
  *
  * Only the plain <url> is for the public. Never post the ?page=door or ?page=report links.
@@ -41,6 +42,10 @@ var SETTINGS = {
   PAY_WITHIN_DAYS: 3,    // shown to people; unpaid holds are NOT released automatically
   REFUND_POLICY: 'Cancellation Penalty - $100',   // shown on the registration page and in emails ('' hides it)
   SHEET_NAME: 'Registrations',
+  // ----- Attendance reconfirmation (Dec 6) -----
+  RSVP_BY: 'Saturday, December 13',        // reply-by date shown in the reconfirm email and page
+  ARRIVAL_NOTE: 'Doors open at 4:00 PM for snacks and chai. The program starts at 4:30 PM sharp.',
+  NO_SHOW_NOTE: 'A gentle note: seats are limited, so a $100 no-show fee applies to seats left empty without letting us know. A quick tap on one of the buttons above is all it takes.',
   // Public site (GitHub Pages) address, ending in '/'. When set, ticket links and QR codes point there.
   // Leave '' to use Google's own pages at the /exec link.
   PUBLIC_SITE_URL: 'https://bjtickets.saisannidhiusa.org/'
@@ -48,9 +53,10 @@ var SETTINGS = {
 // The door PIN is NOT kept in code. Set it once by running setDoorPin() from the editor.
 
 var HEADERS = ['Ticket ID', 'Registered At', 'Name', 'Email', 'Phone', 'Party Size',
-               'Status', 'Checked In At', 'Checked In Count', 'Notes', 'Amount Due', 'Amount Paid', 'Paid Via', 'Paid At'];
+               'Status', 'Checked In At', 'Checked In Count', 'Notes', 'Amount Due', 'Amount Paid', 'Paid Via', 'Paid At',
+               'RSVP', 'RSVP At', 'Reconfirm Emails'];
 var COL = { id: 0, at: 1, name: 2, email: 3, phone: 4, party: 5, status: 6, inAt: 7, inCount: 8, notes: 9,
-            due: 10, paid: 11, via: 12, paidAt: 13 };
+            due: 10, paid: 11, via: 12, paidAt: 13, rsvp: 14, rsvpAt: 15, rsvpSent: 16 };
 var PENDING = 'Pending payment';
 function tiers_() {
   var t = (SETTINGS.PRICE_TIERS || []).filter(function (x) { return Number(x.seats) > 0; })
@@ -149,8 +155,10 @@ function diagnose_() {
 
 function render_(p) {
   var view, tpl;
-  if (p.t) { tpl = HtmlService.createTemplateFromFile('Ticket'); tpl.ticketId = String(p.t); view = 'Your ticket'; }
+  if (p.t && p.page !== 'rsvp') { tpl = HtmlService.createTemplateFromFile('Ticket'); tpl.ticketId = String(p.t); view = 'Your ticket'; }
   else if (p.page === 'report') { tpl = HtmlService.createTemplateFromFile('Report'); view = 'Report'; }
+  else if (p.page === 'rsvp') { tpl = HtmlService.createTemplateFromFile('RSVP'); view = 'Reconfirm';
+    tpl.rsvpT = String(p.t || ''); tpl.rsvpK = String(p.k || ''); tpl.rsvpA = String(p.a || ''); }
   else if (p.page === 'door') { tpl = HtmlService.createTemplateFromFile('Door'); view = 'Door check-in'; }
   else { tpl = HtmlService.createTemplateFromFile('Register'); view = 'Register'; }
   tpl.S = SETTINGS;
@@ -165,7 +173,7 @@ function include(name) { return HtmlService.createHtmlOutputFromFile(name).getCo
 
 // ---------- JSON API for the public site (GitHub Pages) ----------
 // The site POSTs {fn, args} as text/plain (no CORS preflight). Only these functions can be called.
-var API_VERSION = 5;
+var API_VERSION = 6;
 function doPost(e) {
   var req; try { req = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) { req = {}; }
   return ContentService.createTextOutput(JSON.stringify(api_(req.fn, req.args))).setMimeType(ContentService.MimeType.JSON);
@@ -185,7 +193,8 @@ function api_(fnName, args) {
   // Only these functions can be called from the site.
   var API = { getAvailability: getAvailability, register: register, getTicket: getTicket, verifyPin: verifyPin,
               checkIn: checkIn, doorStats: doorStats, doorSearch: doorSearch, reportData: reportData,
-              markPaid: markPaid, pendingList: pendingList, resendTickets: resendTickets, getEventInfo: getEventInfo };
+              markPaid: markPaid, pendingList: pendingList, resendTickets: resendTickets, getEventInfo: getEventInfo,
+              getRsvp: getRsvp, rsvp: rsvp };
   API.apiVersion = function () { return API_VERSION; };
   try {
     if (!Object.prototype.hasOwnProperty.call(API, fnName)) throw new Error('Unknown request.');
@@ -350,10 +359,17 @@ function report_() {
   var r = { capacity: capacity_(), registrations: 0, seats: 0, waitlistRegs: 0, waitlistSeats: 0,
             cancelledRegs: 0, arrivedSeats: 0, arrivedRegs: 0, partyMix: {}, byDay: {}, last24h: 0, recent: [],
             paidEvent: paidEvent_(), price: 0, priceLabel: priceLabel_(), tiers: tiers_(), tierFill: [],
-            pendingRegs: 0, pendingSeats: 0, pendingAmount: 0, collected: 0, collectedBy: {}, expected: 0 };
+            pendingRegs: 0, pendingSeats: 0, pendingAmount: 0, collected: 0, collectedBy: {}, expected: 0,
+            rsvp: { asked: 0, coming: 0, comingSeats: 0, released: 0, releasedSeats: 0, noReply: 0, noReplySeats: 0, by: SETTINGS.RSVP_BY } };
   var now = new Date().getTime();
   rows.forEach(function (x) {
     if (x.paid) { r.collected += x.paid; String(x.via || 'Other').split(' + ').forEach(function (v, i, a) { r.collectedBy[v] = (r.collectedBy[v] || 0) + x.paid / a.length; }); }
+    if (x.rsvp === 'Released') { r.rsvp.released++; r.rsvp.releasedSeats += x.party; }
+    if (x.status === 'Confirmed') {
+      if (x.rsvpSent) r.rsvp.asked++;
+      if (x.rsvp === 'Coming') { r.rsvp.coming++; r.rsvp.comingSeats += x.party; }
+      else if (x.rsvpSent) { r.rsvp.noReply++; r.rsvp.noReplySeats += x.party; }
+    }
     if (x.status === 'Cancelled') { r.cancelledRegs++; return; }
     if (x.status === 'Waitlist') { r.waitlistRegs++; r.waitlistSeats += x.party; return; }
     if (x.status === PENDING) { r.pendingRegs++; r.pendingSeats += x.party; r.pendingAmount += Math.max(0, x.due - x.paid); }
@@ -405,6 +421,10 @@ function sheet_() {
     sh = ss.insertSheet(SETTINGS.SHEET_NAME);
     sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight('bold');
     sh.setFrozenRows(1);
+  } else if (sh.getLastColumn() < HEADERS.length) {
+    // Sheets made before new columns were added: add just the missing header cells.
+    var have = Math.max(1, sh.getLastColumn());
+    sh.getRange(1, have + 1, 1, HEADERS.length - have).setValues([HEADERS.slice(have)]).setFontWeight('bold');
   }
   return sh;
 }
@@ -418,7 +438,8 @@ function rowObj_(row, i) {
            status: String(row[COL.status] || 'Confirmed'), inAt: row[COL.inAt] || '',
            inCount: Number(row[COL.inCount]) || 0, rowNum: (i || 0) + 2,
            due: Number(row[COL.due]) || 0, paid: Number(row[COL.paid]) || 0, via: String(row[COL.via] || ''),
-           notes: String(row[COL.notes] || '') };
+           notes: String(row[COL.notes] || ''), rsvp: String(row[COL.rsvp] || ''), rsvpAt: row[COL.rsvpAt] || '',
+           rsvpSent: String(row[COL.rsvpSent] || '') };
 }
 function find_(id) {
   id = String(id || '').trim().toUpperCase();
@@ -558,9 +579,287 @@ function markSelectedPaidCash() { markSelectedRowPaid_('Cash'); }
 function markSelectedPaidPayPal() { markSelectedRowPaid_('PayPal'); }
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Bhajan Beatz')
+    .addItem('Reconfirm 1: send ME a test email', 'reconfirmSendTest')
+    .addItem('Reconfirm 2: email everyone not yet asked', 'reconfirmSendAll')
+    .addItem('Reconfirm 3: remind people who have not replied', 'reconfirmSendReminders')
+    .addItem('Reconfirm: show counts', 'reconfirmShowCounts')
+    .addSeparator()
+    .addItem('Find duplicate registrations', 'findDuplicates')
+    .addItem('Cancel selected row(s) and release seats', 'cancelSelectedRows')
+    .addItem('Promote selected waitlist row(s) + email ticket', 'promoteSelectedWaitlist')
+    .addSeparator()
     .addItem('Mark selected row PAID (Zelle) + email ticket', 'markSelectedPaidZelle')
     .addItem('Mark selected row PAID (Cash) + email ticket', 'markSelectedPaidCash')
     .addItem('Mark selected row PAID (PayPal) + email ticket', 'markSelectedPaidPayPal')
     .addSeparator()
     .addItem('Re-send email to selected row', 'resendTicketForSelectedRow').addToUi();
+}
+
+// ===================== Attendance reconfirmation =====================
+// Each confirmed ticket holder gets an email with two one-tap links to the public site's rsvp.html page.
+// The link carries the ticket ID plus a secret key (k) made from it, so nobody can answer for someone else.
+var DEMO_ID = 'BB-DEMO00';
+
+function rsvpSecret_() {
+  var props = PropertiesService.getScriptProperties(), s = props.getProperty('RSVP_SECRET');
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('RSVP_SECRET', s); }
+  return s;
+}
+function rsvpKey_(id) {
+  var sig = Utilities.computeHmacSha256Signature(String(id).toUpperCase(), rsvpSecret_());
+  return Utilities.base64EncodeWebSafe(sig).replace(/=+$/, '').slice(0, 16);
+}
+function rsvpKeyOk_(id, k) { return !!id && String(k || '') === rsvpKey_(id); }
+function rsvpUrl_(id, answer) {
+  var base = SETTINGS.PUBLIC_SITE_URL ? SETTINGS.PUBLIC_SITE_URL + 'rsvp.html?' : appUrl_() + '?page=rsvp&';
+  return base + 't=' + encodeURIComponent(id) + '&k=' + rsvpKey_(id) + (answer ? '&a=' + answer : '');
+}
+function rsvpView_(r) {
+  return { id: r.id, name: firstName_(r.name), party: r.party, status: r.status, rsvp: r.rsvp, by: SETTINGS.RSVP_BY,
+           arrival: SETTINGS.ARRIVAL_NOTE, when: SETTINGS.EVENT_WHEN, where: SETTINGS.EVENT_WHERE, demo: r.id === DEMO_ID };
+}
+function demoRow_(name) { return { id: DEMO_ID, name: name || 'Friend', party: 2, status: 'Confirmed', rsvp: '', email: '' }; }
+
+/** Site: what the reconfirm page shows. */
+function getRsvp(id, k) {
+  id = String(id || '').trim().toUpperCase();
+  if (!rsvpKeyOk_(id, k)) throw new Error('This link is not valid. Please use the buttons in your email.');
+  if (id === DEMO_ID) return rsvpView_(demoRow_());
+  var r = find_(id);
+  if (!r) throw new Error('We could not find this ticket.');
+  return rsvpView_(r);
+}
+
+/** Site: records "yes" (coming) or "no" (release the seats, then offer them to the waitlist). */
+function rsvp(id, k, answer) {
+  id = String(id || '').trim().toUpperCase();
+  answer = answer === 'yes' ? 'yes' : answer === 'no' ? 'no' : '';
+  if (!answer) throw new Error('Please pick an answer.');
+  if (!rsvpKeyOk_(id, k)) throw new Error('This link is not valid. Please use the buttons in your email.');
+  if (id === DEMO_ID) { var d = demoRow_(); d.rsvp = answer === 'yes' ? 'Coming' : 'Released'; if (answer === 'no') d.status = 'Cancelled'; return rsvpView_(d); }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var r = find_(id);
+    if (!r) throw new Error('We could not find this ticket.');
+    if (r.status === 'Cancelled') return rsvpView_(r);   // already released: nothing to undo here
+    if (r.status !== 'Confirmed') throw new Error('This registration is ' + r.status.toLowerCase() + ', so there is nothing to confirm yet.');
+    var sh = sheet_(), now = new Date();
+    if (answer === 'yes') {
+      sh.getRange(r.rowNum, COL.rsvp + 1, 1, 2).setValues([['Coming', now]]);
+      r.rsvp = 'Coming';
+    } else {
+      if (r.inCount > 0) throw new Error('This ticket is already checked in.');
+      sh.getRange(r.rowNum, COL.status + 1).setValue('Cancelled');
+      sh.getRange(r.rowNum, COL.rsvp + 1, 1, 2).setValues([['Released', now]]);
+      sh.getRange(r.rowNum, COL.notes + 1).setValue((r.notes ? r.notes + ' | ' : '') + 'Released by attendee ' +
+        Utilities.formatDate(now, Session.getScriptTimeZone(), 'MMM d'));
+      r.status = 'Cancelled'; r.rsvp = 'Released';
+      SpreadsheetApp.flush();
+      fillFromWaitlist_();
+    }
+    SpreadsheetApp.flush();
+    return rsvpView_(r);
+  } finally { lock.releaseLock(); }
+}
+
+/** Gives free seats to the waitlist, oldest first. A party too big for the seats left is skipped,
+ *  and the next one that fits is offered instead. Emails each promoted person their ticket.
+ *  Call while holding the script lock. Returns the promoted registrations. */
+function fillFromWaitlist_() {
+  var all = rows_(), left = capacity_() - seatsUsed_(all), sh = sheet_(), done = [];
+  if (left <= 0) return done;
+  all.map(rowObj_).filter(function (r) { return r.status === 'Waitlist'; })
+    .sort(function (a, b) { return new Date(a.at) - new Date(b.at); })
+    .forEach(function (r) {
+      if (r.party > left) return;
+      sh.getRange(r.rowNum, COL.status + 1).setValue('Confirmed');
+      sh.getRange(r.rowNum, COL.notes + 1).setValue((r.notes ? r.notes + ' | ' : '') + 'Moved up from waitlist ' +
+        Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'MMM d'));
+      r.status = 'Confirmed'; left -= r.party; done.push(r);
+      try { sendTicketEmail_(r); } catch (err) { Logger.log('Waitlist email failed for ' + r.id + ': ' + err); }
+    });
+  SpreadsheetApp.flush();
+  return done;
+}
+
+function reconfirmEmail_(r, reminder) {
+  var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  var yes = rsvpUrl_(r.id, 'yes'), no = rsvpUrl_(r.id, 'no'), ticket = ticketUrl_(r.id), logo = logoBlob_();
+  var seats = r.party + (r.party > 1 ? ' seats' : ' seat');
+  var subject = (reminder ? 'Reminder: ' : '') + 'Are you still coming? Please confirm your ' + seats + ' for Bhajan Beatz (Dec 27)';
+  var html =
+    '<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;border-radius:14px;overflow:hidden;border:1px solid #e5d4f5">' +
+    '<div style="background:#2a0b45;color:#ffd98a;padding:20px 24px">' +
+    (logo ? '<img src="cid:logo" alt="Bhajan Beatz · Bhajan Jamming &amp; Clubbing" style="display:block;width:100%;max-width:472px;margin:0 0 12px">' : '<div style="font-size:13px;letter-spacing:2px;color:#ff8bd8">BHAJAN BEATZ</div><div style="font-size:20px;font-weight:bold;color:#fff">Bhajan Jamming &amp; Clubbing</div>') +
+    '<div style="margin-top:6px">' + esc(SETTINGS.EVENT_WHEN) + '<br>&#128205; <a href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(SETTINGS.EVENT_WHERE) + '" style="color:#ffd98a">' + esc(SETTINGS.EVENT_WHERE) + '</a></div></div>' +
+    '<div style="padding:22px 24px;color:#222;line-height:1.5">' +
+    '<p>Namaste ' + esc(firstName_(r.name)) + ',</p>' +
+    '<p>' + (reminder ? 'Just a gentle reminder: we haven\'t heard back from you yet. ' : 'Thank you for the wonderful response to Bhajan Beatz! ') +
+    'All seats are taken and families are waiting for a spot, so we are checking that everyone is still able to join us. ' +
+    'Could you confirm your <b>' + seats + '</b> by <b>' + esc(SETTINGS.RSVP_BY) + '</b>? It takes one tap.</p>' +
+    '<table role="presentation" cellspacing="0" cellpadding="0" style="margin:18px auto"><tr><td style="padding:6px">' +
+    '<a href="' + yes + '" style="display:inline-block;background:#1f9d55;color:#fff;padding:13px 20px;border-radius:10px;text-decoration:none;font-weight:bold">&#9989; Yes, I\'m coming</a></td>' +
+    '<td style="padding:6px"><a href="' + no + '" style="display:inline-block;background:#fff;color:#c2187a;border:2px solid #c2187a;padding:11px 18px;border-radius:10px;text-decoration:none;font-weight:bold">Can\'t make it, release my seat</a></td></tr></table>' +
+    '<div style="background:#f7f0fc;border-radius:10px;padding:14px 16px;margin:6px 0 14px">' +
+    '<b>On the day</b><br>&#128336; ' + esc(SETTINGS.ARRIVAL_NOTE) + '<br>' +
+    '&#128205; ' + esc(SETTINGS.EVENT_WHERE) + '<br>' +
+    '&#127915; Please bring your QR ticket (<b>' + esc(r.id) + '</b>) on your phone. <a href="' + ticket + '" style="color:#c2187a">Open my ticket</a>' +
+    (SETTINGS.EVENT_EXTRA ? '<br>&#127861; ' + esc(SETTINGS.EVENT_EXTRA) : '') + '</div>' +
+    '<p style="color:#666;font-size:13px">If your plans change later, these same buttons still work, and releasing your seat lets a waiting family join. ' + esc(SETTINGS.NO_SHOW_NOTE) + '</p>' +
+    '<p style="color:#666;font-size:13px">' + esc(SETTINGS.PRESENTED_BY) + '<br><i>Music is the soul\'s language, and God is the soul\'s energy.</i></p></div></div>';
+  var text = 'Namaste ' + firstName_(r.name) + ', please confirm your ' + seats + ' for Bhajan Beatz on ' + SETTINGS.EVENT_WHEN + ' by ' + SETTINGS.RSVP_BY +
+    '.\nYes, I\'m coming: ' + yes + '\nCan\'t make it, release my seat: ' + no + '\n' + SETTINGS.ARRIVAL_NOTE + ' ' + SETTINGS.EVENT_WHERE + '. Bring your QR ticket: ' + ticket;
+  var opts = { htmlBody: html, name: 'Bhajan Beatz · Sai Sannidhi', inlineImages: {} };
+  if (logo) opts.inlineImages.logo = logo;
+  if (SETTINGS.ORGANIZER_EMAIL) opts.replyTo = SETTINGS.ORGANIZER_EMAIL;
+  return { subject: subject, text: text, opts: opts };
+}
+
+/** Menu 1: sends the reconfirm email to you only, using a demo ticket. Tapping its buttons changes nothing. */
+function reconfirmSendTest() {
+  var me = Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail();
+  var first = String(me).split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  var m = reconfirmEmail_(demoRow_(first), false);
+  MailApp.sendEmail(me, '[TEST] ' + m.subject, m.text, m.opts);
+  PropertiesService.getScriptProperties().setProperty('RSVP_TEST_SENT', new Date().toISOString());
+  SpreadsheetApp.getUi().alert('Test email sent to ' + me + '.\n\nIt uses a demo ticket (' + DEMO_ID + '), so tapping its buttons ' +
+    'shows the real pages but changes nothing in the sheet. When it looks right, use "Reconfirm 2".');
+}
+
+function reconfirmTargets_(reminder) {
+  return rows_().map(rowObj_).filter(function (r) {
+    return r.id && r.status === 'Confirmed' && r.rsvp !== 'Coming' && r.inCount === 0 && (reminder ? !!r.rsvpSent : !r.rsvpSent);
+  });
+}
+function reconfirmSend_(reminder) {
+  var ui = SpreadsheetApp.getUi(), list = reconfirmTargets_(reminder);
+  if (!PropertiesService.getScriptProperties().getProperty('RSVP_TEST_SENT')) { ui.alert('Please send yourself a test first (Reconfirm 1).'); return; }
+  if (!list.length) { ui.alert(reminder ? 'Nobody to remind: everyone emailed has replied (or has not been emailed yet: use Reconfirm 2).' : 'Everyone confirmed has already been emailed. Use Reconfirm 3 for reminders.'); return; }
+  var quota = MailApp.getRemainingDailyQuota();
+  var seats = list.reduce(function (s, r) { return s + r.party; }, 0);
+  if (ui.alert((reminder ? 'Send a reminder' : 'Send the reconfirm email') + ' to ' + list.length + ' registrations (' + seats + ' seats)?',
+      'Reply-by date: ' + SETTINGS.RSVP_BY + '\nEmails you can still send today: ' + quota, ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  var sh = sheet_(), tz = Session.getScriptTimeZone(), sent = 0, failed = [], started = Date.now();
+  for (var i = 0; i < list.length; i++) {
+    var r = list[i];
+    if (Date.now() - started > 300000 || MailApp.getRemainingDailyQuota() < 1) break;   // stay inside Google's 6-minute limit
+    try {
+      var m = reconfirmEmail_(r, reminder);
+      MailApp.sendEmail(r.email, m.subject, m.text, m.opts);
+      var n = (String(r.rsvpSent).match(/^(\d+)/) || [0, 0])[1] * 1 + 1;
+      sh.getRange(r.rowNum, COL.rsvpSent + 1).setValue(n + ' sent, last ' + Utilities.formatDate(new Date(), tz, 'MMM d h:mm a'));
+      sent++;
+    } catch (err) { failed.push(r.name + ' (' + r.email + '): ' + err.message); }
+  }
+  SpreadsheetApp.flush();
+  var leftOver = list.length - sent - failed.length;
+  ui.alert('Sent ' + sent + ' email(s).' + (failed.length ? '\n\nFailed:\n' + failed.join('\n') : '') +
+    (leftOver ? '\n\n' + leftOver + ' not sent yet (time or daily limit). Run the same menu item again to continue.' : ''));
+}
+function reconfirmSendAll() { reconfirmSend_(false); }
+function reconfirmSendReminders() { reconfirmSend_(true); }
+function reconfirmShowCounts() {
+  var x = report_().rsvp;
+  SpreadsheetApp.getUi().alert('Reconfirmation (reply by ' + x.by + ')\n\n' +
+    'Coming: ' + x.coming + ' registrations, ' + x.comingSeats + ' seats\n' +
+    'Released: ' + x.released + ' registrations, ' + x.releasedSeats + ' seats\n' +
+    'No reply yet: ' + x.noReply + ' registrations, ' + x.noReplySeats + ' seats\n' +
+    'Emailed so far: ' + x.asked + ' confirmed registrations');
+}
+
+// ===================== Duplicates and manual cancel =====================
+function dupKeyEmail_(s) { return String(s || '').trim().toLowerCase(); }
+function dupKeyPhone_(s) { var d = String(s || '').replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : ''; }
+function dupKeyName_(s) { return String(s || '').toLowerCase().replace(/[^a-z]/g, ''); }
+
+/** Builds a "Duplicates" tab listing active registrations that share an email, phone or name. Changes nothing else. */
+function findDuplicates() {
+  var ss = SpreadsheetApp.getActive();
+  var rows = rows_().map(rowObj_).filter(function (r) { return r.id && r.status !== 'Cancelled'; });
+  var groups = {}, order = [];
+  rows.forEach(function (r) {
+    [['Email', dupKeyEmail_(r.email)], ['Phone', dupKeyPhone_(r.phone)], ['Name', dupKeyName_(r.name)]].forEach(function (k) {
+      if (!k[1]) return;
+      var key = k[0] + ':' + k[1];
+      if (!groups[key]) { groups[key] = { by: k[0], rows: [] }; order.push(key); }
+      groups[key].rows.push(r);
+    });
+  });
+  var out = [['Group', 'Matched on', 'Sheet row', 'Ticket ID', 'Registered At', 'Name', 'Email', 'Phone', 'Party', 'Status', 'Checked In']];
+  var seen = {}, g = 0, extraSeats = 0;
+  order.forEach(function (key) {
+    var grp = groups[key];
+    if (grp.rows.length < 2) return;
+    var sig = grp.rows.map(function (r) { return r.rowNum; }).join(',');
+    if (seen[sig]) return;
+    seen[sig] = true; g++;
+    grp.rows.forEach(function (r, i) {
+      if (i > 0 && r.status !== 'Waitlist') extraSeats += r.party;
+      out.push([g, grp.by, r.rowNum, r.id, r.at, r.name, r.email, r.phone, r.party, r.status, r.inCount]);
+    });
+  });
+  var sh = ss.getSheetByName('Duplicates') || ss.insertSheet('Duplicates');
+  sh.clear();
+  sh.getRange(1, 1, out.length, out[0].length).setValues(out);
+  sh.getRange(1, 1, 1, out[0].length).setFontWeight('bold');
+  sh.setFrozenRows(1);
+  sh.autoResizeColumns(1, out[0].length);
+  ss.setActiveSheet(sh);
+  SpreadsheetApp.getUi().alert(g ? g + ' possible duplicate group(s) found. If every later row in each group is a true duplicate, ' +
+    'cancelling them would free up to ' + extraSeats + ' seat(s).\n\nCheck each group by hand: the same name can be two different people, ' +
+    'and one family may register twice on purpose.' : 'No duplicates found.');
+}
+
+function selectedRegistrationRows_() {
+  var sh = SpreadsheetApp.getActiveSheet();
+  if (sh.getName() !== SETTINGS.SHEET_NAME) throw new Error('Go to the "' + SETTINGS.SHEET_NAME + '" tab and select the row(s) first.');
+  var list = sh.getActiveRangeList() ? sh.getActiveRangeList().getRanges() : [sh.getActiveRange()];
+  var nums = {};
+  list.forEach(function (rg) { for (var i = rg.getRow(); i < rg.getRow() + rg.getNumRows(); i++) if (i >= 2) nums[i] = true; });
+  return Object.keys(nums).map(Number).sort(function (a, b) { return a - b; }).map(function (n) {
+    return rowObj_(sh.getRange(n, 1, 1, HEADERS.length).getValues()[0], n - 2);
+  });
+}
+
+/** Cancels the selected row(s), then offers the freed seats to the waitlist. The cancelled person is not emailed. */
+function cancelSelectedRows() {
+  var ui = SpreadsheetApp.getUi();
+  var rs = selectedRegistrationRows_().filter(function (r) { return r.id && r.status !== 'Cancelled'; });
+  if (!rs.length) { ui.alert('Nothing to cancel in the selection.'); return; }
+  var msg = rs.map(function (r) { return 'Row ' + r.rowNum + ': ' + r.id + ', ' + r.name + ', party ' + r.party + ' (' + r.status + ')' +
+    (r.inCount ? '  <- ALREADY CHECKED IN' : ''); }).join('\n');
+  if (ui.alert('Cancel these registrations and release their seats?', msg + '\n\nFreed seats go to the waitlist first, if anyone is on it.', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  var lock = LockService.getScriptLock(); lock.waitLock(20000); var promoted = [];
+  try {
+    var sh = sheet_(), stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'MMM d');
+    rs.forEach(function (r) {
+      sh.getRange(r.rowNum, COL.status + 1).setValue('Cancelled');
+      sh.getRange(r.rowNum, COL.notes + 1).setValue((r.notes ? r.notes + ' | ' : '') + 'Cancelled ' + stamp + ' (duplicate)');
+    });
+    SpreadsheetApp.flush();
+    promoted = fillFromWaitlist_();
+  } finally { lock.releaseLock(); }
+  var left = capacity_() - seatsUsed_(rows_());
+  ui.alert(rs.length + ' registration(s) cancelled.' +
+    (promoted.length ? '\nMoved up from the waitlist and emailed: ' + promoted.map(function (r) { return r.name + ' (' + r.party + ')'; }).join(', ') : '') +
+    '\nSeats left now: ' + left + (left > 0 ? '. The public site shows them as open right away.' : '.'));
+}
+
+/** Moves the selected Waitlist row(s) to Confirmed and emails each a ticket. */
+function promoteSelectedWaitlist() {
+  var ui = SpreadsheetApp.getUi();
+  var rs = selectedRegistrationRows_().filter(function (r) { return r.status === 'Waitlist'; });
+  if (!rs.length) { ui.alert('Select one or more rows whose Status is Waitlist.'); return; }
+  var msg = rs.map(function (r) { return 'Row ' + r.rowNum + ': ' + r.name + ', party ' + r.party; }).join('\n');
+  if (ui.alert('Confirm these waitlisted registrations and email their tickets?', msg, ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  var sh = sheet_();
+  rs.forEach(function (r) {
+    sh.getRange(r.rowNum, COL.status + 1).setValue('Confirmed');
+    r.status = 'Confirmed';
+    sendTicketEmail_(r);
+  });
+  SpreadsheetApp.flush();
+  var left = capacity_() - seatsUsed_(rows_());
+  ui.alert(rs.length + ' promoted and emailed. Seats left now: ' + left +
+    (left < 0 ? '\n\nYou are ' + (-left) + ' over capacity until you cancel some registrations.' : ''));
 }

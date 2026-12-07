@@ -687,8 +687,8 @@ function fillFromWaitlist_() {
 function reconfirmEmail_(r, reminder) {
   var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
   var yes = rsvpUrl_(r.id, 'yes'), no = rsvpUrl_(r.id, 'no'), ticket = ticketUrl_(r.id), logo = logoBlob_();
-  var seats = r.party + (r.party > 1 ? ' seats' : ' seat');
-  var subject = (reminder ? 'Reminder: ' : '') + 'Are you still coming? Please confirm your ' + seats + ' for Bhajan Beatz (Dec 27)';
+  var guests = r.party + (r.party > 1 ? ' guests' : ' guest');
+  var subject = (reminder ? 'Reminder: ' : '') + 'Your seat at Bhajan Beatz is waiting 🎶 Please confirm by Dec 13';
   var html =
     '<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;border-radius:14px;overflow:hidden;border:1px solid #e5d4f5">' +
     '<div style="background:#2a0b45;color:#ffd98a;padding:20px 24px">' +
@@ -696,21 +696,25 @@ function reconfirmEmail_(r, reminder) {
     '<div style="margin-top:6px">' + esc(SETTINGS.EVENT_WHEN) + '<br>&#128205; <a href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(SETTINGS.EVENT_WHERE) + '" style="color:#ffd98a">' + esc(SETTINGS.EVENT_WHERE) + '</a></div></div>' +
     '<div style="padding:22px 24px;color:#222;line-height:1.5">' +
     '<p>Namaste ' + esc(firstName_(r.name)) + ',</p>' +
-    '<p>' + (reminder ? 'Just a gentle reminder: we haven\'t heard back from you yet. ' : 'Thank you for the wonderful response to Bhajan Beatz! ') +
-    'All seats are taken and families are waiting for a spot, so we are checking that everyone is still able to join us. ' +
-    'Could you confirm your <b>' + seats + '</b> by <b>' + esc(SETTINGS.RSVP_BY) + '</b>? It takes one tap.</p>' +
+    (reminder ? '<p><i>Just a gentle reminder: we haven\'t heard back from you yet.</i></p>' : '') +
+    '<p>We\'re so excited to welcome you to <b>Bhajan Beatz</b> on <b>Sunday, December 27, 4 to 8 PM</b> at <b>UUCD, 24 Clapboard Ridge Rd, Danbury</b>!</p>' +
+    '<p>The response has been overwhelming, and we\'re now planning the hall setup, seating, chai and dinner around the <b>exact number of guests</b>. ' +
+    'To make sure everyone has a comfortable, joyful evening, we need one quick tap from you for your <b>' + guests + '</b>:</p>' +
     '<table role="presentation" cellspacing="0" cellpadding="0" style="margin:18px auto"><tr><td style="padding:6px">' +
-    '<a href="' + yes + '" style="display:inline-block;background:#1f9d55;color:#fff;padding:13px 20px;border-radius:10px;text-decoration:none;font-weight:bold">&#9989; Yes, I\'m coming</a></td>' +
-    '<td style="padding:6px"><a href="' + no + '" style="display:inline-block;background:#fff;color:#c2187a;border:2px solid #c2187a;padding:11px 18px;border-radius:10px;text-decoration:none;font-weight:bold">Can\'t make it, release my seat</a></td></tr></table>' +
+    '<a href="' + yes + '" style="display:inline-block;background:#1f9d55;color:#fff;padding:13px 22px;border-radius:10px;text-decoration:none;font-weight:bold">&#9989; Yes - Confirm</a></td>' +
+    '<td style="padding:6px"><a href="' + no + '" style="display:inline-block;background:#fff;color:#c2187a;border:2px solid #c2187a;padding:11px 22px;border-radius:10px;text-decoration:none;font-weight:bold">No - Cancel</a></td></tr></table>' +
+    '<p style="text-align:center;color:#666;font-size:13px;margin-top:-6px">If you cancel, your seat goes to someone on our waitlist, who will be thrilled!</p>' +
+    '<p>Please reply by <b>' + esc(SETTINGS.RSVP_BY) + '</b>. If your party size has changed, just let us know. Fewer is perfectly fine.</p>' +
+    '<p><b>What\'s in store:</b> soulful live bhajans, collective chanting, a high-energy DJ finale, and a delicious dinner.</p>' +
+    '<p>&#127775; <b>Coming soon: Meet the Band!</b> Starting December 10, we\'ll introduce our singers and musicians one by one, so keep an eye on your inbox and WhatsApp. A teaser of the show drops on December 14!</p>' +
     '<div style="background:#f7f0fc;border-radius:10px;padding:14px 16px;margin:6px 0 14px">' +
     '<b>On the day</b><br>&#128336; ' + esc(SETTINGS.ARRIVAL_NOTE) + '<br>' +
-    '&#128205; ' + esc(SETTINGS.EVENT_WHERE) + '<br>' +
-    '&#127915; Please bring your QR ticket (<b>' + esc(r.id) + '</b>) on your phone. <a href="' + ticket + '" style="color:#c2187a">Open my ticket</a>' +
-    (SETTINGS.EVENT_EXTRA ? '<br>&#127861; ' + esc(SETTINGS.EVENT_EXTRA) : '') + '</div>' +
-    '<p style="color:#666;font-size:13px">If your plans change later, these same buttons still work, and releasing your seat lets a waiting family join. ' + esc(SETTINGS.NO_SHOW_NOTE) + '</p>' +
-    '<p style="color:#666;font-size:13px">' + esc(SETTINGS.PRESENTED_BY) + '<br><i>Music is the soul\'s language, and God is the soul\'s energy.</i></p></div></div>';
-  var text = 'Namaste ' + firstName_(r.name) + ', please confirm your ' + seats + ' for Bhajan Beatz on ' + SETTINGS.EVENT_WHEN + ' by ' + SETTINGS.RSVP_BY +
-    '.\nYes, I\'m coming: ' + yes + '\nCan\'t make it, release my seat: ' + no + '\n' + SETTINGS.ARRIVAL_NOTE + ' ' + SETTINGS.EVENT_WHERE + '. Bring your QR ticket: ' + ticket;
+    '&#127915; Please bring your QR ticket (<b>' + esc(r.id) + '</b>) on your phone. <a href="' + ticket + '" style="color:#c2187a">Open my ticket</a></div>' +
+    '<p>Questions? Contact Ravi Lolla at (914) 924-1821.</p>' +
+    '<p>With love and gratitude,<br>Team Sai Sannidhi</p></div></div>';
+  var text = 'Namaste ' + firstName_(r.name) + ', please confirm your ' + guests + ' for Bhajan Beatz on Sunday, December 27, 4 to 8 PM at UUCD, 24 Clapboard Ridge Rd, Danbury, by ' + SETTINGS.RSVP_BY +
+    '.\nYes - Confirm: ' + yes + '\nNo - Cancel: ' + no + '\n' + SETTINGS.ARRIVAL_NOTE + ' Bring your QR ticket: ' + ticket +
+    '\nQuestions? Contact Ravi Lolla at (914) 924-1821.\nWith love and gratitude, Team Sai Sannidhi';
   var opts = { htmlBody: html, name: 'Bhajan Beatz · Sai Sannidhi', inlineImages: {} };
   if (logo) opts.inlineImages.logo = logo;
   if (SETTINGS.ORGANIZER_EMAIL) opts.replyTo = SETTINGS.ORGANIZER_EMAIL;

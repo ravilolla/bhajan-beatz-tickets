@@ -55,8 +55,8 @@
     }
     c.appendChild(el('div', 'Are you still coming?', 'big'));
     c.appendChild(el('p', 'Please confirm your ' + seats(v) + ' by ' + v.by + '.'));
-    var b1 = el('button', '✅ Yes, I\'m coming'); b1.onclick = function () { send('yes'); }; c.appendChild(b1);
-    var b2 = el('button', 'Can\'t make it, release my seat', 'release'); b2.onclick = function () { A = 'no'; show(v); }; c.appendChild(b2);
+    var b1 = el('button', '✅ Yes - Confirm'); b1.onclick = function () { send('yes'); }; c.appendChild(b1);
+    var b2 = el('button', 'No - Cancel', 'release'); b2.onclick = function () { A = 'no'; show(v); }; c.appendChild(b2);
     c.appendChild(dayBox(v));
   }
   if (!T || !K) fail('This link is incomplete. Please use the buttons in your email.');

@@ -43,7 +43,7 @@ var SETTINGS = {
   REFUND_POLICY: 'Cancellation Penalty - $100',   // shown on the registration page and in emails ('' hides it)
   SHEET_NAME: 'Registrations',
   // ----- Attendance reconfirmation (Dec 6) -----
-  RSVP_BY: 'Saturday, December 13',        // reply-by date shown in the reconfirm email and page
+  RSVP_BY: 'Sunday, December 13',        // reply-by date shown in the reconfirm email and page
   ARRIVAL_NOTE: 'Doors open at 4:00 PM for snacks and chai. The program starts at 4:30 PM sharp.',
   NO_SHOW_NOTE: 'A gentle note: seats are limited, so a $100 no-show fee applies to seats left empty without letting us know. A quick tap on one of the buttons above is all it takes.',
   // Public site (GitHub Pages) address, ending in '/'. When set, ticket links and QR codes point there.
@@ -584,6 +584,8 @@ function onOpen() {
     .addItem('Reconfirm 3: remind people who have not replied', 'reconfirmSendReminders')
     .addItem('Reconfirm: show counts', 'reconfirmShowCounts')
     .addSeparator()
+    .addItem('Export WhatsApp contacts (ticket holders)', 'exportWhatsAppContacts')
+    .addSeparator()
     .addItem('Find duplicate registrations', 'findDuplicates')
     .addItem('Cancel selected row(s) and release seats', 'cancelSelectedRows')
     .addItem('Promote selected waitlist row(s) + email ticket', 'promoteSelectedWaitlist')
@@ -863,3 +865,57 @@ function promoteSelectedWaitlist() {
   ui.alert(rs.length + ' promoted and emailed. Seats left now: ' + left +
     (left < 0 ? '\n\nYou are ' + (-left) + ' over capacity until you cancel some registrations.' : ''));
 }
+
+// ===================== WhatsApp contacts export =====================
+/** Phone number in +<country><number> form. US numbers without a country code get +1.
+ *  Returns '' when the number can't be read with confidence. */
+function e164_(raw) {
+  var s = String(raw || '').replace(/^'/, '').trim(), d = s.replace(/\D/g, '');
+  if (/^\s*(\+|00)/.test(s)) { d = d.replace(/^00/, ''); return d.length >= 8 && d.length <= 15 ? '+' + d : ''; }
+  if (d.length === 10) return '+1' + d;
+  if (d.length === 11 && d.charAt(0) === '1') return '+' + d;
+  if (d.length === 12 && d.slice(0, 2) === '91') return '+' + d;   // India number typed without +
+  return '';
+}
+
+/** Menu: builds a "WhatsApp Contacts" tab and a Google Contacts CSV file in your Drive.
+ *  Includes only active ticket holders (Confirmed or Pending payment), one row per phone number. */
+function exportWhatsAppContacts() {
+  var ui = SpreadsheetApp.getUi(), ss = SpreadsheetApp.getActive();
+  var LABEL = 'Bhajan Beatz 2026';
+  var seen = {}, list = [], check = [];
+  rows_().map(rowObj_).filter(function (r) { return r.id && (r.status === 'Confirmed' || r.status === PENDING); })
+    .sort(function (a, b) { return new Date(a.at) - new Date(b.at); })
+    .forEach(function (r) {
+      var ph = e164_(r.phone);
+      if (!ph) { check.push(r); return; }
+      if (seen[ph]) { seen[ph].tickets.push(r.id); seen[ph].party += r.party; return; }
+      seen[ph] = { name: String(r.name).replace(/\s+/g, ' ').trim(), phone: ph, email: r.email, party: r.party, tickets: [r.id] };
+      list.push(seen[ph]);
+    });
+  // Sheet tab: easy to read and copy.
+  var out = [['Name', 'WhatsApp number', 'Email', 'Seats', 'Ticket IDs']];
+  list.forEach(function (c) { out.push([c.name, "'" + c.phone, c.email, c.party, c.tickets.join(', ')]); });
+  check.forEach(function (r) { out.push([r.name, 'CHECK: ' + r.phone, r.email, r.party, r.id]); });
+  var sh = ss.getSheetByName('WhatsApp Contacts') || ss.insertSheet('WhatsApp Contacts');
+  sh.clear();
+  sh.getRange(1, 1, out.length, out[0].length).setValues(out);
+  sh.getRange(1, 1, 1, out[0].length).setFontWeight('bold');
+  sh.setFrozenRows(1);
+  sh.autoResizeColumns(1, out[0].length);
+  // Google Contacts import file.
+  var q = function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; };
+  var csv = [['Name', 'Given Name', 'Family Name', 'Group Membership', 'E-mail 1 - Type', 'E-mail 1 - Value', 'Phone 1 - Type', 'Phone 1 - Value'].map(q).join(',')];
+  list.forEach(function (c) {
+    var parts = c.name.split(' '), given = parts.shift(), family = parts.join(' ');
+    csv.push([c.name, given, family, LABEL + ' ::: * myContacts', '* Other', c.email, 'Mobile', c.phone].map(q).join(','));
+  });
+  var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'MMM d h.mm a');
+  var file = DriveApp.createFile('Bhajan Beatz WhatsApp contacts ' + stamp + '.csv', csv.join('\r\n'), MimeType.CSV);
+  ss.setActiveSheet(sh);
+  ui.alert('WhatsApp contacts ready: ' + list.length + ' unique numbers.' +
+    (check.length ? '\n' + check.length + ' number(s) could not be read; they are at the bottom of the tab marked CHECK.' : '') +
+    '\n\nGoogle Contacts file (in your Drive):\n' + file.getUrl() +
+    '\n\nImport it at contacts.google.com > Import. Everyone gets the label "' + LABEL + '".');
+}
+

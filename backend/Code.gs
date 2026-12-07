@@ -43,7 +43,7 @@ var SETTINGS = {
   REFUND_POLICY: 'Cancellation Penalty - $100',   // shown on the registration page and in emails ('' hides it)
   SHEET_NAME: 'Registrations',
   // ----- Attendance reconfirmation (Dec 6) -----
-  RSVP_BY: 'Sunday, December 13',        // reply-by date shown in the reconfirm email and page
+  RSVP_BY: 'Thursday, December 10',        // reply-by date shown in the reconfirm email and page
   ARRIVAL_NOTE: 'Doors open at 4:00 PM for snacks and chai. The program starts at 4:30 PM sharp.',
   NO_SHOW_NOTE: 'A gentle note: seats are limited, so a $100 no-show fee applies to seats left empty without letting us know. A quick tap on one of the buttons above is all it takes.',
   // Public site (GitHub Pages) address, ending in '/'. When set, ticket links and QR codes point there.
@@ -688,7 +688,7 @@ function reconfirmEmail_(r, reminder) {
   var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
   var yes = rsvpUrl_(r.id, 'yes'), no = rsvpUrl_(r.id, 'no'), ticket = ticketUrl_(r.id), logo = logoBlob_();
   var guests = r.party + (r.party > 1 ? ' guests' : ' guest');
-  var subject = (reminder ? 'Reminder: ' : '') + 'Your seat at Bhajan Beatz is waiting 🎶 Please confirm by Dec 13';
+  var subject = (reminder ? 'Reminder: ' : '') + 'Your seat at Bhajan Beatz is waiting 🎶 Please confirm by ' + SETTINGS.RSVP_BY.replace(/^\w+, /, '').replace('December', 'Dec');
   var html =
     '<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;border-radius:14px;overflow:hidden;border:1px solid #e5d4f5">' +
     '<div style="background:#2a0b45;color:#ffd98a;padding:20px 24px">' +

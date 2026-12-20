@@ -55,8 +55,15 @@ var SETTINGS = {
 var HEADERS = ['Ticket ID', 'Registered At', 'Name', 'Email', 'Phone', 'Party Size',
                'Status', 'Checked In At', 'Checked In Count', 'Notes', 'Amount Due', 'Amount Paid', 'Paid Via', 'Paid At',
                'RSVP', 'RSVP At', 'Reconfirm Emails'];
-var COL = { id: 0, at: 1, name: 2, email: 3, phone: 4, party: 5, status: 6, inAt: 7, inCount: 8, notes: 9,
-            due: 10, paid: 11, via: 12, paidAt: 13, rsvp: 14, rsvpAt: 15, rsvpSent: 16 };
+var COL_KEYS = ['id', 'at', 'name', 'email', 'phone', 'party', 'status', 'inAt', 'inCount', 'notes',
+                'due', 'paid', 'via', 'paidAt', 'rsvp', 'rsvpAt', 'rsvpSent'];   // same order as HEADERS
+// Column positions (0-based). These defaults are replaced by sheet_(), which reads the real header row,
+// so you can insert, move or add columns (e.g. "Language") without breaking the script.
+// Only the header TEXT matters: keep the names in HEADERS spelled the same in row 1.
+var COL = {}; COL_KEYS.forEach(function (k, i) { COL[k] = i; });
+var WIDTH = HEADERS.length;   // number of columns to read; updated by sheet_()
+// Optional extra columns the script reads if present (header text, case-insensitive, starts with).
+var OPTIONAL_COLS = { language: 'language' };
 var PENDING = 'Pending payment';
 function tiers_() {
   var t = (SETTINGS.PRICE_TIERS || []).filter(function (x) { return Number(x.seats) > 0; })
@@ -233,7 +240,9 @@ function register(form) {
     var status = party <= left ? (q.total > 0 ? PENDING : 'Confirmed') : 'Waitlist';
     var id = newId_(rows);
     var due = q.total;
-    var row = [id, new Date(), name, email, "'" + phone, party, status, '', 0, q.total ? q.breakdown : '', due, 0, '', ''];
+    var row = newRow_({ id: id, at: new Date(), name: name, email: email, phone: "'" + phone, party: party, status: status,
+                        inAt: '', inCount: 0, notes: q.total ? q.breakdown : '', due: due, paid: 0, via: '', paidAt: '',
+                        language: clean_(form && form.language, 40) });
     sh.appendRow(row);
     SpreadsheetApp.flush();
     var rec = rowObj_(row); rec.phone = phone;
@@ -286,7 +295,7 @@ function checkIn(id, pin, count) {
     if (!already) {
       var sh = sheet_();
       var newCount = Math.min(r.party, r.inCount + n);
-      sh.getRange(r.rowNum, COL.inAt + 1, 1, 2).setValues([[r.inAt || new Date(), newCount]]);
+      setCells_(sh, r.rowNum, { inAt: r.inAt || new Date(), inCount: newCount });
       r.inCount = newCount; r.inAt = r.inAt || new Date();
     }
     return { ok: !already, already: already, ticket: doorTicket_(r),
@@ -335,7 +344,7 @@ function markPaid(id, pin, via, amount) {
     if (full) r.status = 'Confirmed';
     var sh = sheet_();
     sh.getRange(r.rowNum, COL.status + 1).setValue(r.status);
-    sh.getRange(r.rowNum, COL.paid + 1, 1, 3).setValues([[r.paid, r.via, new Date()]]);
+    setCells_(sh, r.rowNum, { paid: r.paid, via: r.via, paidAt: new Date() });
     if (full) sendTicketEmail_(r);
     return { ok: true, full: full, ticket: doorTicket_(r),
              message: full ? 'Paid ' + money_(r.paid) + ' by ' + r.via + '. Ticket emailed to ' + r.email + '.'
@@ -414,23 +423,56 @@ function sendDailySummary() {
 }
 
 // ---------- Internals ----------
+var SHEET_CACHE_ = null;
 function sheet_() {
+  if (SHEET_CACHE_) return SHEET_CACHE_;
   var ss = SpreadsheetApp.getActive();
   var sh = ss.getSheetByName(SETTINGS.SHEET_NAME);
   if (!sh) {
     sh = ss.insertSheet(SETTINGS.SHEET_NAME);
     sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight('bold');
     sh.setFrozenRows(1);
-  } else if (sh.getLastColumn() < HEADERS.length) {
-    // Sheets made before new columns were added: add just the missing header cells.
-    var have = Math.max(1, sh.getLastColumn());
-    sh.getRange(1, have + 1, 1, HEADERS.length - have).setValues([HEADERS.slice(have)]).setFontWeight('bold');
   }
+  mapColumns_(sh);
+  SHEET_CACHE_ = sh;
   return sh;
+}
+/** Reads row 1 and points COL at wherever each header really is. Adds any missing script header at the end. */
+function mapColumns_(sh) {
+  var norm = function (v) { return String(v || '').replace(/\s+/g, ' ').trim().toLowerCase(); };
+  var last = Math.max(1, sh.getLastColumn());
+  var head = sh.getRange(1, 1, 1, last).getValues()[0].map(norm);
+  var missing = HEADERS.filter(function (h) { return head.indexOf(norm(h)) < 0; });
+  if (missing.length) {
+    // Write after the last non-empty header cell, so nothing the organizer typed is overwritten.
+    var end = head.length; while (end > 0 && !head[end - 1]) end--;
+    sh.getRange(1, end + 1, 1, missing.length).setValues([missing]).setFontWeight('bold');
+    head = head.slice(0, end).concat(missing.map(norm));
+  }
+  COL = {};
+  HEADERS.forEach(function (h, i) { COL[COL_KEYS[i]] = head.indexOf(norm(h)); });
+  Object.keys(OPTIONAL_COLS).forEach(function (k) {
+    var want = OPTIONAL_COLS[k], at = -1;
+    head.forEach(function (h, i) { if (at < 0 && h.indexOf(want) === 0) at = i; });
+    COL[k] = at;   // -1 when the sheet has no such column
+  });
+  WIDTH = head.length;
+}
+/** Writes several fields of one sheet row by name, e.g. setCells_(sh, 5, { status: 'Confirmed' }). */
+function setCells_(sh, rowNum, vals) {
+  Object.keys(vals).forEach(function (k) {
+    if (COL[k] >= 0) sh.getRange(rowNum, COL[k] + 1).setValue(vals[k]);
+  });
+}
+/** Builds a full-width new row with each field placed in its own column. */
+function newRow_(vals) {
+  var row = []; for (var i = 0; i < WIDTH; i++) row.push('');
+  Object.keys(vals).forEach(function (k) { if (COL[k] >= 0) row[COL[k]] = vals[k]; });
+  return row;
 }
 function rows_() {
   var sh = sheet_(), n = sh.getLastRow() - 1;
-  return n > 0 ? sh.getRange(2, 1, n, HEADERS.length).getValues() : [];
+  return n > 0 ? sh.getRange(2, 1, n, WIDTH).getValues() : [];
 }
 function rowObj_(row, i) {
   return { id: String(row[COL.id]), at: row[COL.at], name: String(row[COL.name]), email: String(row[COL.email]),
@@ -439,7 +481,8 @@ function rowObj_(row, i) {
            inCount: Number(row[COL.inCount]) || 0, rowNum: (i || 0) + 2,
            due: Number(row[COL.due]) || 0, paid: Number(row[COL.paid]) || 0, via: String(row[COL.via] || ''),
            notes: String(row[COL.notes] || ''), rsvp: String(row[COL.rsvp] || ''), rsvpAt: row[COL.rsvpAt] || '',
-           rsvpSent: String(row[COL.rsvpSent] || '') };
+           rsvpSent: String(row[COL.rsvpSent] || ''),
+           language: COL.language >= 0 ? String(row[COL.language] || '') : '' };
 }
 function find_(id) {
   id = String(id || '').trim().toUpperCase();
@@ -562,12 +605,14 @@ function sendTicketEmail_(r) {
 /** Organizer helper: after changing a row's Status to Confirmed (e.g. promoting from waitlist), select
  *  that row and run this to email the person their ticket. */
 function resendTicketForSelectedRow() {
+  sheet_();
   var sh = SpreadsheetApp.getActiveSheet(), i = sh.getActiveRange().getRow();
   if (i < 2) throw new Error('Select a registration row first.');
-  var row = sh.getRange(i, 1, 1, HEADERS.length).getValues()[0];
+  var row = sh.getRange(i, 1, 1, WIDTH).getValues()[0];
   sendTicketEmail_(rowObj_(row, i - 2));
 }
 function markSelectedRowPaid_(via) {
+  sheet_();
   var sh = SpreadsheetApp.getActiveSheet(), i = sh.getActiveRange().getRow();
   if (i < 2) throw new Error('Select a registration row first.');
   var id = sh.getRange(i, COL.id + 1).getValue();
@@ -579,6 +624,10 @@ function markSelectedPaidCash() { markSelectedRowPaid_('Cash'); }
 function markSelectedPaidPayPal() { markSelectedRowPaid_('PayPal'); }
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Bhajan Beatz')
+    .addItem('Countdown video 1: send ME a test email', 'countdownSendTest')
+    .addItem('Countdown video 2: email all registered + waitlisted', 'countdownSendAll')
+    .addItem('Countdown video: show counts', 'countdownShowCounts')
+    .addSeparator()
     .addItem('Reconfirm 1: send ME a test email', 'reconfirmSendTest')
     .addItem('Reconfirm 2: email everyone not yet asked', 'reconfirmSendAll')
     .addItem('Reconfirm 3: remind people who have not replied', 'reconfirmSendReminders')
@@ -647,12 +696,12 @@ function rsvp(id, k, answer) {
     if (r.status !== 'Confirmed') throw new Error('This registration is ' + r.status.toLowerCase() + ', so there is nothing to confirm yet.');
     var sh = sheet_(), now = new Date();
     if (answer === 'yes') {
-      sh.getRange(r.rowNum, COL.rsvp + 1, 1, 2).setValues([['Coming', now]]);
+      setCells_(sh, r.rowNum, { rsvp: 'Coming', rsvpAt: now });
       r.rsvp = 'Coming';
     } else {
       if (r.inCount > 0) throw new Error('This ticket is already checked in.');
       sh.getRange(r.rowNum, COL.status + 1).setValue('Cancelled');
-      sh.getRange(r.rowNum, COL.rsvp + 1, 1, 2).setValues([['Released', now]]);
+      setCells_(sh, r.rowNum, { rsvp: 'Released', rsvpAt: now });
       sh.getRange(r.rowNum, COL.notes + 1).setValue((r.notes ? r.notes + ' | ' : '') + 'Released by attendee ' +
         Utilities.formatDate(now, Session.getScriptTimeZone(), 'MMM d'));
       r.status = 'Cancelled'; r.rsvp = 'Released';
@@ -773,6 +822,119 @@ function reconfirmShowCounts() {
     'Emailed so far: ' + x.asked + ' confirmed registrations');
 }
 
+// ===================== 7-days-to-go countdown video email (Dec 20) =====================
+// Emails everyone registered (Confirmed or Pending payment) and everyone on the Waitlist, once per email address.
+// Cancelled rows are skipped. Who was emailed is remembered in Script Properties (no new sheet column needed),
+// so running "Countdown video 2" again only sends to people not yet emailed (e.g. after a time-out).
+var COUNTDOWN = {
+  PAGE: 'https://bjtickets.saisannidhiusa.org/countdown.html',
+  COVER: 'https://bjtickets.saisannidhiusa.org/countdown_email.jpg',
+  SUBJECT: 'Only 7 days to go! 🎶 Watch the Bhajan Beatz countdown video',
+  PROP: 'COUNTDOWN_SENT'
+};
+function countdownSent_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(COUNTDOWN.PROP) || '{}'); } catch (e) { return {}; } }
+function countdownTargets_() {
+  var seen = {}, sent = countdownSent_(), out = [];
+  var order = { 'Confirmed': 0 }; order[PENDING] = 1; order['Waitlist'] = 2;
+  rows_().map(rowObj_).filter(function (r) { return r.id && r.email && order.hasOwnProperty(r.status); })
+    .sort(function (a, b) { return order[a.status] - order[b.status]; })   // a ticket holder's email wins over a waitlist row
+    .forEach(function (r) {
+      var key = String(r.email).trim().toLowerCase();
+      if (seen[key]) return; seen[key] = 1;
+      r.emailKey = key; r.alreadySent = !!sent[key]; out.push(r);
+    });
+  return out;
+}
+function countdownCover_() {
+  try {
+    var res = UrlFetchApp.fetch(COUNTDOWN.COVER, { muteHttpExceptions: true });
+    if (res.getResponseCode() === 200) return res.getBlob().setName('countdown.jpg');
+  } catch (err) { Logger.log('Cover fetch failed: ' + err); }
+  return null;
+}
+function countdownEmail_(r, cover) {
+  var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  var wait = r.status === 'Waitlist', page = COUNTDOWN.PAGE, ticket = ticketUrl_(r.id);
+  var html =
+    '<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;border-radius:14px;overflow:hidden;border:1px solid #e5d4f5">' +
+    '<div style="background:#2a0b45;color:#ffd98a;padding:18px 24px;text-align:center">' +
+    '<div style="font-size:13px;letter-spacing:3px;color:#ff8bd8;font-weight:bold">BHAJAN BEATZ · B3</div>' +
+    '<div style="font-size:24px;font-weight:bold;color:#fff;margin:4px 0">Only 7 days to go! &#10024;</div>' +
+    '<a href="' + page + '">' + (cover ? '<img src="cid:cover" alt="Watch the 1-minute countdown video" style="display:block;width:100%;max-width:400px;margin:12px auto;border-radius:12px">' : '') + '</a>' +
+    '<a href="' + page + '" style="display:inline-block;background:#c2187a;color:#fff;padding:13px 26px;border-radius:10px;text-decoration:none;font-weight:bold;font-size:17px">&#9654; Watch the 1-minute video</a>' +
+    '<div style="color:#d9c6ef;font-size:13px;margin-top:8px">Sound on &#128266;</div></div>' +
+    '<div style="padding:22px 24px;color:#222;line-height:1.5">' +
+    '<p>Namaste ' + esc(firstName_(r.name)) + ',</p>' +
+    '<p>The countdown has begun! In just one week, <b>B3, our Bhajan Beatz Band</b>, takes the stage for an evening of ' +
+    '<b>Bhakti Swar</b>, <b>Bhakti Anubhav</b> and <b>Bhakti Sangam</b>: soulful live bhajans, singing together, and a high-energy fusion finale. ' +
+    'All of it is our humble offering to God.</p>' +
+    '<p>We made a short video to get you in the mood. Please watch it, and feel free to share it with family and friends.</p>' +
+    '<div style="background:#f7f0fc;border-radius:10px;padding:14px 16px;margin:6px 0 14px">' +
+    '<b>Sunday, December 27 · 4 to 8 PM</b><br>&#128205; <a href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(SETTINGS.EVENT_WHERE) + '" style="color:#c2187a">' + esc(SETTINGS.EVENT_WHERE) + '</a><br>' +
+    '&#128336; ' + esc(SETTINGS.ARRIVAL_NOTE) + '<br>' +
+    (wait ? '&#128203; You are on our <b>waitlist</b>. If a seat opens up, we will email your ticket right away.'
+          : '&#127915; Please bring your QR ticket (<b>' + esc(r.id) + '</b>) on your phone. <a href="' + ticket + '" style="color:#c2187a">Open my ticket</a>') +
+    '</div>' +
+    '<p>Questions? Contact Ravi Lolla at (914) 924-1821.</p>' +
+    '<p>See you soon!<br>Team Sai Sannidhi</p></div></div>';
+  var text = 'Namaste ' + firstName_(r.name) + ', only 7 days to go for Bhajan Beatz! Watch our 1-minute countdown video: ' + page +
+    '\nSunday, December 27, 4 to 8 PM, ' + SETTINGS.EVENT_WHERE + '. ' + SETTINGS.ARRIVAL_NOTE +
+    (wait ? '\nYou are on our waitlist. If a seat opens up, we will email your ticket right away.' : '\nPlease bring your QR ticket: ' + ticket) +
+    '\nQuestions? Contact Ravi Lolla at (914) 924-1821.\nTeam Sai Sannidhi';
+  var opts = { htmlBody: html, name: 'Bhajan Beatz · Sai Sannidhi', inlineImages: {} };
+  if (cover) opts.inlineImages.cover = cover;
+  if (SETTINGS.ORGANIZER_EMAIL) opts.replyTo = SETTINGS.ORGANIZER_EMAIL;
+  return { subject: COUNTDOWN.SUBJECT, text: text, opts: opts };
+}
+/** Menu: Countdown video 1. Sends the email to you only (ticket-holder version), plus the waitlist version. */
+function countdownSendTest() {
+  var me = Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail();
+  var first = String(me).split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  var cover = countdownCover_();
+  var a = countdownEmail_(demoRow_(first), cover);
+  MailApp.sendEmail(me, '[TEST 1 of 2: ticket holder] ' + a.subject, a.text, a.opts);
+  var w = demoRow_(first); w.status = 'Waitlist';
+  var b = countdownEmail_(w, cover);
+  MailApp.sendEmail(me, '[TEST 2 of 2: waitlist] ' + b.subject, b.text, b.opts);
+  PropertiesService.getScriptProperties().setProperty('COUNTDOWN_TEST_SENT', new Date().toISOString());
+  SpreadsheetApp.getUi().alert('Two test emails sent to ' + me + ' (ticket holder and waitlist versions).\n\nWhen they look right, use "Countdown video 2".');
+}
+/** Menu: Countdown video 2. Emails everyone registered or waitlisted who has not had it yet. */
+function countdownSendAll() {
+  var ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('COUNTDOWN_TEST_SENT')) { ui.alert('Please send yourself a test first (Countdown video 1).'); return; }
+  var all = countdownTargets_(), list = all.filter(function (r) { return !r.alreadySent; });
+  if (!list.length) { ui.alert('Everyone registered or waitlisted has already been sent the countdown video.'); return; }
+  var wl = list.filter(function (r) { return r.status === 'Waitlist'; }).length;
+  if (ui.alert('Email the countdown video to ' + list.length + ' people?',
+      (list.length - wl) + ' registered (ticket holders) and ' + wl + ' on the waitlist. Cancelled rows are skipped, and each email address gets it once.' +
+      '\nEmails you can still send today: ' + MailApp.getRemainingDailyQuota(), ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  var cover = countdownCover_(), sentMap = countdownSent_(), sent = 0, failed = [], started = Date.now();
+  for (var i = 0; i < list.length; i++) {
+    var r = list[i];
+    if (Date.now() - started > 300000 || MailApp.getRemainingDailyQuota() < 1) break;   // stay inside Google's 6-minute limit
+    try {
+      var m = countdownEmail_(r, cover);
+      MailApp.sendEmail(r.email, m.subject, m.text, m.opts);
+      sentMap[r.emailKey] = 1; sent++;
+      if (sent % 10 === 0) props.setProperty(COUNTDOWN.PROP, JSON.stringify(sentMap));
+    } catch (err) { failed.push(r.name + ' (' + r.email + '): ' + err.message); }
+  }
+  props.setProperty(COUNTDOWN.PROP, JSON.stringify(sentMap));
+  var leftOver = list.length - sent - failed.length;
+  ui.alert('Sent ' + sent + ' email(s).' + (failed.length ? '\n\nFailed:\n' + failed.join('\n') : '') +
+    (leftOver ? '\n\n' + leftOver + ' not sent yet (time or daily limit). Run the same menu item again to continue.' : ''));
+}
+function countdownShowCounts() {
+  var all = countdownTargets_();
+  var c = function (f) { return all.filter(f).length; };
+  SpreadsheetApp.getUi().alert('Countdown video email\n\n' +
+    'Registered (unique emails): ' + c(function (r) { return r.status !== 'Waitlist'; }) + '\n' +
+    'Waitlisted (unique emails): ' + c(function (r) { return r.status === 'Waitlist'; }) + '\n' +
+    'Already sent: ' + c(function (r) { return r.alreadySent; }) + '\n' +
+    'Still to send: ' + c(function (r) { return !r.alreadySent; }));
+}
+
 // ===================== Duplicates and manual cancel =====================
 function dupKeyEmail_(s) { return String(s || '').trim().toLowerCase(); }
 function dupKeyPhone_(s) { var d = String(s || '').replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : ''; }
@@ -817,13 +979,14 @@ function findDuplicates() {
 }
 
 function selectedRegistrationRows_() {
+  sheet_();
   var sh = SpreadsheetApp.getActiveSheet();
   if (sh.getName() !== SETTINGS.SHEET_NAME) throw new Error('Go to the "' + SETTINGS.SHEET_NAME + '" tab and select the row(s) first.');
   var list = sh.getActiveRangeList() ? sh.getActiveRangeList().getRanges() : [sh.getActiveRange()];
   var nums = {};
   list.forEach(function (rg) { for (var i = rg.getRow(); i < rg.getRow() + rg.getNumRows(); i++) if (i >= 2) nums[i] = true; });
   return Object.keys(nums).map(Number).sort(function (a, b) { return a - b; }).map(function (n) {
-    return rowObj_(sh.getRange(n, 1, 1, HEADERS.length).getValues()[0], n - 2);
+    return rowObj_(sh.getRange(n, 1, 1, WIDTH).getValues()[0], n - 2);
   });
 }
 

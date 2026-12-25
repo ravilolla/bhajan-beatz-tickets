@@ -26,12 +26,12 @@ label.b,.sec{border:2px solid var(--line);display:grid;place-items:center;paddin
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .bar{padding:12px 0;cursor:pointer}.bar::before{content:"";display:block;height:10px;margin-bottom:-10px;border-radius:5px;background:var(--line)}.bar i{display:block;position:relative;height:10px;width:0;border-radius:5px;background:var(--acc)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px}h4{margin:0 0 6px;font-size:17px}
-.alt,.p.o{background:var(--ink)}.slot a,.del{display:inline-block;font-size:16px;padding:10px 0;min-height:44px;margin-right:16px}.del{background:none;text-decoration:underline;color:var(--mut)}
+.alt,.p.o{background:var(--ink)}.slot a,.del,.halt{display:inline-block;font-size:16px;padding:10px 0;min-height:44px;margin-right:16px}.del,.halt{background:none;text-decoration:underline;color:var(--mut)}
 [hidden]{display:none!important}#note{font-size:15px;margin-top:8px}#note:empty{display:none}.clip span{display:grid}
 .f{display:grid;grid-template-columns:1fr 1fr 2fr;gap:12px;margin-top:14px}.f label{color:var(--mut);font-size:14px}
 .f input{display:block;width:100%;min-height:46px;font-size:17px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
 a{color:var(--acc)}
-h3{font-size:22px;margin:0}.hd{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:26px 0 8px}#pulled{color:var(--mut);font-size:15px;margin-bottom:8px}#pulled:empty{display:none}
+h3{font-size:22px;margin:0}.hd{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:26px 0 8px}#pulled{color:var(--mut);font-size:15px;margin-bottom:8px}#pulled:empty{display:none}.time{color:var(--mut);font-size:15px;font-variant-numeric:tabular-nums}
 ol{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
 li.on{background:var(--card);box-shadow:0 0 0 8px var(--card);border-radius:4px}
 .go{background:none;text-align:start;display:grid;grid-template-columns:42px minmax(0,1fr);padding:9px 0;align-items:start}
@@ -50,13 +50,13 @@ nav .w{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:10px}nav button{min-
 <p class="swap" id="sw"></p>
 <dl><div><dt>Keys</dt><dd id="k"></dd></div><div><dt>Dholak</dt><dd id="d"></dd></div><div><dt>Speed</dt><dd id="s"></dd></div><div><dt>Length</dt><dd id="m"></dd></div></dl>
 <div class="two">
-<div class="slot"><h4>Our band</h4><div class="clip"><button class="play" id="play-b"></button><span><input type="file" id="file-b" accept="audio/*,.mp3,.m4a,.wav,.ogg,.opus,.aac"><label class="b" for="file-b" id="add-b"></label></span></div><div class="bar"><i id="prog-b"></i></div><button class="del" id="del-b" hidden>Remove clip</button></div>
-<div class="slot"><h4>Original song</h4><div class="clip"><button class="play alt" id="play-o"></button><span><input type="file" id="file-o" accept="audio/*,.mp3,.m4a,.wav,.ogg,.opus,.aac"><label class="b" for="file-o" id="add-o"></label></span></div><div class="bar"><i id="prog-o"></i></div><button class="del" id="del-o" hidden>Remove clip</button><a id="yt" target="_blank" rel="noopener">Open it on YouTube</a></div>
+<div class="slot"><h4>Our band</h4><div class="clip"><button class="play" id="play-b"></button><span><input type="file" id="file-b" accept="audio/*,.mp3,.m4a,.wav,.ogg,.opus,.aac"><label class="b" for="file-b" id="add-b"></label></span></div><div class="bar"><i id="prog-b"></i></div><p class="time" id="time-b" hidden></p><button class="halt" id="stop-b" hidden>Stop and go back to the start</button><button class="del" id="del-b" hidden>Remove clip</button></div>
+<div class="slot"><h4>Original song</h4><div class="clip"><button class="play alt" id="play-o"></button><span><input type="file" id="file-o" accept="audio/*,.mp3,.m4a,.wav,.ogg,.opus,.aac"><label class="b" for="file-o" id="add-o"></label></span></div><div class="bar"><i id="prog-o"></i></div><p class="time" id="time-o" hidden></p><button class="halt" id="stop-o" hidden>Stop and go back to the start</button><button class="del" id="del-o" hidden>Remove clip</button><a id="yt" target="_blank" rel="noopener">Open it on YouTube</a></div>
 </div><p id="note" role="status"></p>
 <div class="f"><label>Scale<input id="f-scale" autocomplete="off"></label><label>Beat (taal)<input id="f-beat" autocomplete="off"></label><label>Who starts, first notes<input id="f-start" autocomplete="off"></label></div>
 </div></section>
 <div class="w"><form id="pin"><label for="pinv" id="pinl">Adding clips or notes? Team PIN</label><input id="pinv" inputmode="numeric" autocomplete="off"><button class="sec" id="pinb">Unlock</button><span id="net" role="status"></span></form><div class="hd"><h3><span id="all"></span> <span id="cnt" style="color:var(--mut);font-size:16px"></span></h3><button class="sec" id="pull">Update from sheet</button></div><p id="pulled" role="status"></p><ol id="list"></ol>
-<p style="color:var(--mut);font-size:15px;margin-top:16px">Band clips play for up to 20 seconds and originals for up to 60. Tap the bar under a clip to jump ahead, for example past an ad. Speed is from the December 16 sheet, and blank where that sheet had none.</p></div></main>
+<p style="color:var(--mut);font-size:15px;margin-top:16px">Band clips play for up to 20 seconds and originals for up to 3 minutes. Pause keeps your place, and Stop goes back to the start. Tap the bar under a clip to jump ahead, for example past an ad. Speed is from the December 16 sheet, and blank where that sheet had none.</p></div></main>
 <nav><div class="w"><button class="sec" id="prev">Back</button><button class="play" id="play2" style="min-height:56px;font-size:18px;padding:6px"></button><button class="sec" id="next">Next</button></div></nav>
 <script>{
 // The Apps Script web app address (ends in /exec) that stores the team's clips and notes.
@@ -93,7 +93,7 @@ let S=[
 [27,'Sai O Sai','Yatin','Nitin, Pulak, Ravi','Rahul','Pulak','','8','https://youtu.be/og7LGtNjmvE',15,"Sai O Sai"]
 ].map(([n,t,lead,cho,keys,dh,sp,min,yt,slot,raw])=>({n,t,lead,cho,keys,dh,sp,min,yt,slot,raw}));
 window.SONGS=S;
-const $=i=>document.getElementById(i),MAX={b:20,o:60};  // seconds played: band clip, original song
+const $=i=>document.getElementById(i),MAX={b:20,o:180};  // seconds played: band clip, original song
 const usual=x=>x.keys.startsWith('Rahul')&&x.dh==='Pulak',pair=x=>x.keys.split(',')[0]+x.dh;
 const swaps=()=>S.forEach((x,i)=>{const p=S[i-1];x.swap=p&&pair(p)!==pair(x)?`${usual(x)?'Swap back':'Swap seats'}: ${x.keys} on keys, ${x.dh} on dholak`:''});
 let used=[];                                 // songs that left the sheet, so their clips come back if they return
@@ -154,18 +154,20 @@ async function wav(file,secs){
 }
 const b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
 
-const ICON={play:'▶ ',stop:'■ '};
+const ICON={play:'▶ ',pause:'❚❚ '};
+const going=()=>playing&&!au.paused;          // playing is the open clip; it can be paused
+const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function list(){$('all').textContent='All '+S.length+' songs';$('list').innerHTML=S.map(x=>`<li data-n="${x.n}"><button class="go" id="go-${x.n}"><b>${x.n}</b><span><strong>${esc(x.t)}</strong><small>${esc(x.lead)}${x.sp?' · '+esc(x.sp):''}</small>${x.swap?`<small><em>${esc(x.swap)}</em></small>`:''}</span></button><span class="ps"><button class="p" data-k="b" id="pb-${x.n}"></button><button class="p o" data-k="o" id="po-${x.n}"></button></span></li>`).join('')}
 function marks(){
   for(const li of $('list').children){const n=+li.dataset.n;li.classList.toggle('on',n===cur.n);
-    for(const k of KINDS){const b=$('p'+k+'-'+n),h=!!has(k,n),on=playing===k+n;b.disabled=!h;b.textContent=on?'Stop':k==='b'?'Band':'Original';
-      b.setAttribute('aria-label',(h?(on?'Stop ':'Play '):'No ')+NAME[k]+' clip, song '+n)}}
+    for(const k of KINDS){const b=$('p'+k+'-'+n),h=!!has(k,n),on=playing===k+n;b.disabled=!h;b.textContent=on?(going()?'Pause':'Resume'):k==='b'?'Band':'Original';
+      b.setAttribute('aria-label',(h?(on?(going()?'Pause ':'Resume '):'Play '):'No ')+NAME[k]+' clip, song '+n)}}
   for(const k of KINDS){const h=!!has(k,cur.n),on=playing===k+cur.n;$('play-'+k).disabled=!h;
-    $('play-'+k).textContent=h?(on?ICON.stop+'Stop':ICON.play+'Play '+NAME[k]):'No '+NAME[k]+' clip yet';
-    $('add-'+k).textContent=h?'Change':'Add clip';$('del-'+k).hidden=!h}
+    $('play-'+k).textContent=h?(on?(going()?ICON.pause+'Pause':ICON.play+'Resume'):ICON.play+'Play '+NAME[k]):'No '+NAME[k]+' clip yet';
+    $('add-'+k).textContent=h?'Change':'Add clip';$('del-'+k).hidden=!h;$('stop-'+k).hidden=$('time-'+k).hidden=!on}
   const q=best(cur.n),on=playing&&playing.slice(1)===String(cur.n);
-  $('play2').disabled=!q;$('play2').textContent=on?ICON.stop+'Stop':q?ICON.play+'Play '+NAME[on?playing[0]:q]:'No clip yet';
+  $('play2').disabled=!q;$('play2').textContent=on?(going()?ICON.pause+'Pause':ICON.play+'Resume'):q?ICON.play+'Play '+NAME[on?playing[0]:q]:'No clip yet';
   $('cnt').textContent=KINDS.map(k=>S.filter(x=>has(k,x.n)).length+' '+NAME[k]).join(', ')+' clips';
 }
 function fields(){for(const f of['scale','beat','start']){const i=$('f-'+f);if(document.activeElement!==i||i.readOnly)i.value=store.notes[cur.slot]?.[f]||''}}
@@ -182,31 +184,35 @@ function paint(x){
   fields();
   $('prev').disabled=x.n===1;$('next').disabled=x.n===S.length;marks();
 }
-function stop(){au.pause();playing='';for(const k of KINDS)$('prog-'+k).style.width='0';marks()}
+function stop(){au.pause();au.removeAttribute('src');playing='';for(const k of KINDS)$('prog-'+k).style.width='0';marks()}
 async function toggle(k,n){
-  if(playing===k+n)return stop();
+  if(playing===k+n){                          // same clip again: pause it, or carry on from there
+    if(urls[k+slot(n)]?.url!==au.src)return stop();      // still downloading
+    if(!au.paused)return au.pause();
+    return au.play().catch(e=>{if(e.name!=='AbortError'){stop();say('Tap play again.')}});
+  }
   if(!has(k,n))return;
   stop();const key=k+slot(n),me=k+n,cold=urls[key]?.id!==store.clips[key];playing=me;marks();
   try{if(cold){say('Getting the clip...');const src=await load(key);if(playing!==me)return;au.src=src;say('')}else au.src=urls[key].url;await au.play()}
   catch(e){if(e.name==='AbortError'||playing!==me)return;stop();say(e.name==='NotAllowedError'?'The clip is ready. Tap play again.':e.name==='NotSupportedError'?'This phone could not play that clip.':why(e))}
 }
 const span=()=>Math.min(MAX[playing[0]],au.duration||MAX[playing[0]]);
-au.ontimeupdate=()=>{if(!playing)return;const len=span();if(playing.slice(1)===String(cur.n))$('prog-'+playing[0]).style.width=Math.min(100,au.currentTime/len*100)+'%';if(au.currentTime>=MAX[playing[0]])stop()};
-au.onended=stop;
+au.ontimeupdate=()=>{if(!playing)return;const len=span();if(playing.slice(1)===String(cur.n)){$('prog-'+playing[0]).style.width=Math.min(100,au.currentTime/len*100)+'%';$('time-'+playing[0]).textContent=clock(au.currentTime)+' of '+clock(len)}if(au.currentTime>=MAX[playing[0]])stop()};
+au.onended=stop;au.onplay=au.onpause=marks;
 const move=d=>{const x=S[S.indexOf(cur)+d];if(x){stop();show(x,true)}};
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
-$('play2').onclick=()=>playing.slice(1)===String(cur.n)?stop():toggle(best(cur.n),cur.n);
+$('play2').onclick=()=>toggle(playing.slice(1)===String(cur.n)?playing[0]:best(cur.n),cur.n);
 $('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.closest('li').dataset.n,x=S[n-1];if(b.dataset.k){if(cur!==x)show(x);toggle(b.dataset.k,n)}else{stop();show(x,true)}};
 for(const f of['scale','beat','start'])$('f-'+f).onchange=async e=>{const n=cur.n,value=e.target.value;(store.notes[slot(n)]??={})[f]=value;save();
   try{await call('',{fn:'note',n:slot(n),field:f,value});say('Song '+n+': note saved for the team.')}catch(x){say('Song '+n+': note not saved. '+why(x))}};
 for(const k of KINDS){
-$('play-'+k).onclick=()=>toggle(k,cur.n);
+$('play-'+k).onclick=()=>toggle(k,cur.n);$('stop-'+k).onclick=stop;
 $('prog-'+k).parentNode.onclick=e=>{if(playing!==k+cur.n||!au.duration)return;const b=e.currentTarget.getBoundingClientRect();au.currentTime=Math.max(0,Math.min(.98,(e.clientX-b.left)/b.width))*span()};
 $('file-'+k).onchange=async e=>{
   const f=e.target.files[0],n=cur.n,key=k+slot(n);e.target.value='';if(!f)return;stop();
   if(f.size>3e7)return say('That file is too large. Trim it to about '+MAX[k]+' seconds first.');
   say(`Song ${n}: saving the ${NAME[k]} clip...`);let buf;
-  try{buf=await wav(f,MAX[k])}catch{return say('This phone could not read that file. Try an MP3 or M4A, or send it to Ravi.')}
+  try{buf=await wav(f,Math.min(60,MAX[k]))}catch{return say('This phone could not read that file. Try an MP3 or M4A, or send it to Ravi.')}
   try{const d=await call('',{fn:'save',key,data:b64(buf)});store.clips[key]=d.id;save();hold(key,{id:d.id,type:'audio/wav',buf});marks();net();say(`Song ${n}: ${NAME[k]} clip saved for the whole team.`)}
   catch(x){say(`Song ${n}: clip not saved. `+why(x))}
 };

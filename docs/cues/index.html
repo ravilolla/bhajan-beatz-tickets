@@ -24,7 +24,7 @@ dt{color:var(--mut);font-size:14px}dd{margin:0;font-weight:700;font-size:18px;li
 .play:disabled{background:none;border:2px dashed var(--acc);color:var(--ink);font-size:17px;font-weight:500;cursor:default}
 label.b,.sec{border:2px solid var(--line);display:grid;place-items:center;padding:8px 16px;font-weight:700;text-align:center;background:none}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
-.bar{height:6px;background:var(--line);border-radius:3px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.bar{padding:12px 0;cursor:pointer}.bar::before{content:"";display:block;height:10px;margin-bottom:-10px;border-radius:5px;background:var(--line)}.bar i{display:block;position:relative;height:10px;width:0;border-radius:5px;background:var(--acc)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px}h4{margin:0 0 6px;font-size:17px}
 .alt,.p.o{background:var(--ink)}.slot a,.del{display:inline-block;font-size:16px;padding:10px 0;min-height:44px;margin-right:16px}.del{background:none;text-decoration:underline;color:var(--mut)}
 [hidden]{display:none!important}#note{font-size:15px;margin-top:8px}#note:empty{display:none}.clip span{display:grid}
@@ -56,7 +56,7 @@ nav .w{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:10px}nav button{min-
 <div class="f"><label>Scale<input id="f-scale" autocomplete="off"></label><label>Beat (taal)<input id="f-beat" autocomplete="off"></label><label>Who starts, first notes<input id="f-start" autocomplete="off"></label></div>
 </div></section>
 <div class="w"><form id="pin"><label for="pinv" id="pinl">Adding clips or notes? Team PIN</label><input id="pinv" inputmode="numeric" autocomplete="off"><button class="sec" id="pinb">Unlock</button><span id="net" role="status"></span></form><h3>All 27 songs <span id="cnt" style="color:var(--mut);font-size:16px"></span></h3><ol id="list"></ol>
-<p style="color:var(--mut);font-size:15px;margin-top:16px">Clips play for up to 20 seconds. Speed is from the December 16 sheet, and blank where that sheet had none.</p></div></main>
+<p style="color:var(--mut);font-size:15px;margin-top:16px">Band clips play for up to 20 seconds and originals for up to 60. Tap the bar under a clip to jump ahead, for example past an ad. Speed is from the December 16 sheet, and blank where that sheet had none.</p></div></main>
 <nav><div class="w"><button class="sec" id="prev">Back</button><button class="play" id="play2" style="min-height:56px;font-size:18px;padding:6px"></button><button class="sec" id="next">Next</button></div></nav>
 <script>{
 // The Apps Script web app address (ends in /exec) that stores the team's clips and notes.
@@ -93,7 +93,7 @@ const S=[
 [27,'Sai O Sai','Yatin','Nitin, Pulak, Ravi','Rahul','Pulak','','8','https://youtu.be/og7LGtNjmvE',15]
 ].map(([n,t,lead,cho,keys,dh,sp,min,yt,slot])=>({n,t,lead,cho,keys,dh,sp,min,yt,slot}));
 window.SONGS=S;
-const $=i=>document.getElementById(i),MAX=20;
+const $=i=>document.getElementById(i),MAX={b:20,o:60};  // seconds played: band clip, original song
 const usual=x=>x.keys.startsWith('Rahul')&&x.dh==='Pulak',pair=x=>x.keys.split(',')[0]+x.dh;
 S.forEach((x,i)=>{const p=S[i-1];x.swap=p&&pair(p)!==pair(x)?`${usual(x)?'Swap back':'Swap seats'}: ${x.keys} on keys, ${x.dh} on dholak`:''});
 let store={};try{store=JSON.parse(localStorage.getItem('b3-cues-shared'))||{}}catch{}
@@ -120,7 +120,7 @@ function load(key){                          // resolves to a playable URL for t
   const want=store.clips[key];if(urls[key]?.id===want)return Promise.resolve(urls[key].url);
   return busy[key]??=(async()=>{
     let c;try{c=await tx('readonly',s=>s.get(key))}catch{}
-    if(c?.id!==want){const d=await call('?fn=clip&key='+key),b=atob(d.data),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);c={id:d.id,type:d.type,buf:u.buffer}}
+    if(c?.id!==want){const d=await call('?fn=clip&key='+key),b=atob(d.data),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);c={id:d.id,type:b.startsWith('RIFF')?'audio/wav':/^(ID3|\xff[\xe0-\xff])/.test(b)?'audio/mpeg':d.type,buf:u.buffer}}
     return hold(key,c)})().finally(()=>delete busy[key]);
 }
 const ready=()=>Object.keys(store.clips).filter(k=>urls[k]?.id===store.clips[k]).length;
@@ -134,10 +134,10 @@ async function sync(){
   await Promise.all([1,2,3].map(async()=>{while(q.length&&me===run){try{await load(q.shift())}catch{failed++}net()}}));
   if(failed&&me===run)net(failed+' clips did not download. Trying again in a minute.');
 }
-// any phone recording -> the first 20 seconds as a small WAV, which every phone can play
-async function wav(file){
-  const rate=22050,a=await new (window.OfflineAudioContext||webkitOfflineAudioContext)(1,1,rate).decodeAudioData(await file.arrayBuffer());
-  const n=Math.min(a.length,rate*MAX),v=new DataView(new ArrayBuffer(44+n*2)),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0))),ch=[...Array(a.numberOfChannels)].map((_,i)=>a.getChannelData(i));
+// any phone recording -> its first seconds as a small WAV, which every phone can play. 60 s at 16 kHz stays under the 2 MB limit in Code.gs.
+async function wav(file,secs){
+  const rate=secs>30?16000:22050,a=await new (window.OfflineAudioContext||webkitOfflineAudioContext)(1,1,rate).decodeAudioData(await file.arrayBuffer());
+  const n=Math.min(a.length,rate*secs),v=new DataView(new ArrayBuffer(44+n*2)),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0))),ch=[...Array(a.numberOfChannels)].map((_,i)=>a.getChannelData(i));
   w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
   for(let i=0;i<n;i++){let x=0;for(const c of ch)x+=c[i];v.setInt16(44+i*2,Math.max(-1,Math.min(1,x/ch.length))*32767,true)}
   return v.buffer;
@@ -177,7 +177,8 @@ async function toggle(k,n){
   try{if(cold){say('Getting the clip...');const src=await load(key);if(playing!==me)return;au.src=src;say('')}else au.src=urls[key].url;await au.play()}
   catch(e){if(e.name==='AbortError'||playing!==me)return;stop();say(e.name==='NotAllowedError'?'The clip is ready. Tap play again.':e.name==='NotSupportedError'?'This phone could not play that clip.':why(e))}
 }
-au.ontimeupdate=()=>{if(!playing)return;const len=Math.min(MAX,au.duration||MAX);if(playing.slice(1)===String(cur.n))$('prog-'+playing[0]).style.width=Math.min(100,au.currentTime/len*100)+'%';if(au.currentTime>=MAX)stop()};
+const span=()=>Math.min(MAX[playing[0]],au.duration||MAX[playing[0]]);
+au.ontimeupdate=()=>{if(!playing)return;const len=span();if(playing.slice(1)===String(cur.n))$('prog-'+playing[0]).style.width=Math.min(100,au.currentTime/len*100)+'%';if(au.currentTime>=MAX[playing[0]])stop()};
 au.onended=stop;
 const move=d=>{const x=S[S.indexOf(cur)+d];if(x){stop();show(x,true)}};
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
@@ -187,11 +188,12 @@ for(const f of['scale','beat','start'])$('f-'+f).onchange=async e=>{const n=cur.
   try{await call('',{fn:'note',n:slot(n),field:f,value});say('Song '+n+': note saved for the team.')}catch(x){say('Song '+n+': note not saved. '+why(x))}};
 for(const k of KINDS){
 $('play-'+k).onclick=()=>toggle(k,cur.n);
+$('prog-'+k).parentNode.onclick=e=>{if(playing!==k+cur.n||!au.duration)return;const b=e.currentTarget.getBoundingClientRect();au.currentTime=Math.max(0,Math.min(.98,(e.clientX-b.left)/b.width))*span()};
 $('file-'+k).onchange=async e=>{
   const f=e.target.files[0],n=cur.n,key=k+slot(n);e.target.value='';if(!f)return;stop();
-  if(f.size>3e7)return say('That file is too large. Trim it to about 20 seconds first.');
+  if(f.size>3e7)return say('That file is too large. Trim it to about '+MAX[k]+' seconds first.');
   say(`Song ${n}: saving the ${NAME[k]} clip...`);let buf;
-  try{buf=await wav(f)}catch{return say('This phone could not read that file. Try an MP3 or M4A, or send it to Ravi.')}
+  try{buf=await wav(f,MAX[k])}catch{return say('This phone could not read that file. Try an MP3 or M4A, or send it to Ravi.')}
   try{const d=await call('',{fn:'save',key,data:b64(buf)});store.clips[key]=d.id;save();hold(key,{id:d.id,type:'audio/wav',buf});marks();net();say(`Song ${n}: ${NAME[k]} clip saved for the whole team.`)}
   catch(x){say(`Song ${n}: clip not saved. `+why(x))}
 };

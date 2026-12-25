@@ -1,0 +1,207 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Music intro cues</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2c0716;--card:#4a0f27;--line:#6d2a43;--ink:#fff3e6;--mut:#e0b3b9;--acc:#ff9d2e;--on:#2c0716;--swap:#7fe3d4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 "Baloo 2",system-ui,sans-serif;overflow-x:clip;padding-bottom:100px}
+h1,h2,h3,p{margin:0}button,input,label.b{font:inherit;color:inherit}
+button,label.b{cursor:pointer;border:0;min-height:48px;border-radius:12px}
+:focus-visible,input[type=file]:focus-visible+label{outline:3px solid var(--swap);outline-offset:2px}
+.w{max-width:1000px;margin:auto;padding-inline:16px}
+header{padding-block:16px 10px}h1{font-size:22px;line-height:1.15}header p{color:var(--mut);font-size:15px}
+#cue{background:var(--card)}#cue .w{padding-block:18px 22px}
+.top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}
+.num{font-weight:800;font-size:clamp(60px,14vw,104px);line-height:.85;color:var(--acc);padding-top:6px}
+#cue h2{font-size:clamp(28px,6vw,46px);line-height:1.05;font-weight:800}
+.lead{font-size:19px;margin-top:4px}
+.swap{color:var(--on);background:var(--swap);border-radius:10px;padding:8px 12px;font-weight:700;margin-top:14px}
+dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 16px;margin:16px 0}
+dt{color:var(--mut);font-size:14px}dd{margin:0;font-weight:700;font-size:18px;line-height:1.25}
+.clip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.play{background:var(--acc);color:var(--on);font-weight:800;font-size:21px;padding:14px;min-height:68px}
+.play:disabled{background:none;border:2px dashed var(--acc);color:var(--ink);font-size:17px;font-weight:500;cursor:default}
+label.b,.sec{border:2px solid var(--line);display:grid;place-items:center;padding:8px 16px;font-weight:700;text-align:center;background:none}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px}h4{margin:0 0 6px;font-size:17px}
+.alt,.p.o{background:var(--ink)}.slot a,.del{display:inline-block;font-size:16px;padding:10px 0;min-height:44px;margin-right:16px}.del{background:none;text-decoration:underline;color:var(--mut)}
+[hidden]{display:none!important}#note{font-size:15px;margin-top:8px}#note:empty{display:none}.clip span{display:grid}
+.f{display:grid;grid-template-columns:1fr 1fr 2fr;gap:12px;margin-top:14px}.f label{color:var(--mut);font-size:14px}
+.f input{display:block;width:100%;min-height:46px;font-size:17px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+a{color:var(--acc)}
+h3{font-size:22px;margin:26px 0 6px}
+ol{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
+li.on{background:var(--card);box-shadow:0 0 0 8px var(--card);border-radius:4px}
+.go{background:none;text-align:start;display:grid;grid-template-columns:42px minmax(0,1fr);padding:9px 0;align-items:start}
+.go b{font-size:24px;line-height:1.1;color:var(--acc);font-weight:800}.go strong{display:block;font-size:18px;line-height:1.2}
+.go small{font-size:15px;color:var(--mut);display:block}.go em{font-style:normal;color:var(--swap);font-weight:700}
+.ps{display:flex;gap:6px}.p{width:74px;font-size:15px;padding:0;background:var(--acc);color:var(--on);font-weight:800}.p:disabled{background:none;border:2px dashed var(--line);color:var(--mut);font-size:14px;font-weight:500;cursor:default;opacity:.8}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 max(10px,env(safe-area-inset-bottom))}
+nav .w{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:10px}nav button{min-height:56px;font-weight:800;font-size:18px}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.p{width:62px}.go{grid-template-columns:32px minmax(0,1fr)}dl{grid-template-columns:1fr 1fr}.f{grid-template-columns:1fr 1fr}.f label:last-child{grid-column:1/-1}}
+.lock input[type=file]+label,.lock .del{display:none!important}.lock .clip{grid-template-columns:minmax(0,1fr)}.lock .f input{border-color:transparent}
+#pin{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px;font-size:15px;color:var(--mut)}#pin input{width:130px;min-height:48px;font-size:17px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 12px}#pin .sec{color:var(--ink)}
+</style></head><body class="lock">
+<header><div class="w"><h1>Bhajan Beatz: music intro cues</h1><p>Sunday, December 27. Tap a song, hear how it starts, then play.</p></div></header>
+<main><section id="cue" aria-live="polite"><div class="w">
+<div class="top"><div class="num" id="n"></div><div><h2 id="t"></h2><p class="lead" id="l"></p></div></div>
+<p class="swap" id="sw"></p>
+<dl><div><dt>Keys</dt><dd id="k"></dd></div><div><dt>Dholak</dt><dd id="d"></dd></div><div><dt>Speed</dt><dd id="s"></dd></div><div><dt>Length</dt><dd id="m"></dd></div></dl>
+<div class="two">
+<div class="slot"><h4>Our band</h4><div class="clip"><button class="play" id="play-b"></button><span><input type="file" id="file-b" accept="audio/*,.mp3,.m4a,.wav,.ogg,.opus,.aac"><label class="b" for="file-b" id="add-b"></label></span></div><div class="bar"><i id="prog-b"></i></div><button class="del" id="del-b" hidden>Remove clip</button></div>
+<div class="slot"><h4>Original song</h4><div class="clip"><button class="play alt" id="play-o"></button><span><input type="file" id="file-o" accept="audio/*,.mp3,.m4a,.wav,.ogg,.opus,.aac"><label class="b" for="file-o" id="add-o"></label></span></div><div class="bar"><i id="prog-o"></i></div><button class="del" id="del-o" hidden>Remove clip</button><a id="yt" target="_blank" rel="noopener">Open it on YouTube</a></div>
+</div><p id="note" role="status"></p>
+<div class="f"><label>Scale<input id="f-scale" autocomplete="off"></label><label>Beat (taal)<input id="f-beat" autocomplete="off"></label><label>Who starts, first notes<input id="f-start" autocomplete="off"></label></div>
+</div></section>
+<div class="w"><form id="pin"><label for="pinv" id="pinl">Adding clips or notes? Team PIN</label><input id="pinv" inputmode="numeric" autocomplete="off"><button class="sec" id="pinb">Unlock</button><span id="net" role="status"></span></form><h3>All 27 songs <span id="cnt" style="color:var(--mut);font-size:16px"></span></h3><ol id="list"></ol>
+<p style="color:var(--mut);font-size:15px;margin-top:16px">Clips play for up to 20 seconds. Speed is from the December 16 sheet, and blank where that sheet had none.</p></div></main>
+<nav><div class="w"><button class="sec" id="prev">Back</button><button class="play" id="play2" style="min-height:56px;font-size:18px;padding:6px"></button><button class="sec" id="next">Next</button></div></nav>
+<script>{
+// The Apps Script web app address (ends in /exec) that stores the team's clips and notes.
+const API='https://script.google.com/macros/s/AKfycbzNKZ-nTfa6mn8FucQEtAQNoddyK8BJzg9Ga7YrhUKVsXtDQhMNmX_oOBjV0uoV-RUjTw/exec';
+// number, title, lead, chorus, keys, dholak, speed, minutes, reference link
+const S=[
+[1,'Ekdanta (improvised)','Anoushka','Bhulu, PK','Rahul','Pulak','Medium to fast','6 to 7','https://music.youtube.com/watch?v=ym4o5F8ncY0'],
+[2,'Har Har Mahadev Kirtan (few sections)','Pulak (shlok), then PK, Bhulu, Prashant, Nitin','Full team','Rahul','Pulak','Medium','7','https://youtu.be/KaXJnrkwTUQ'],
+[3,'Baaje Muraliya Baaje','Rahul','','Rahul','Pulak','','6','https://youtu.be/FBybFhXzp2c'],
+[4,'Maat Ang Chola Saaje','Yatin','Nitin, Anoushka, Sharda','Rahul','Pulak','Medium','6','https://www.youtube.com/watch?v=b7SRHfF1sMA'],
+[5,'Shirdi Waale Sai Baba','Pulak','PK, Prashant, Ravi','Anoushka','Rahul','','6','https://youtu.be/swOjBCcUXjU'],
+[6,'Aisa Damru Bajaya Bholenath Ne','PK','Nitin, Prashant, Yatin','Rahul','Pulak','Fast','7','https://youtu.be/yrPbhKqdez8'],
+[7,'Adharam Madhuram','Bhulu','PK, Prashant, Anoushka, Nitin','Rahul','Pulak','Medium','5','https://youtu.be/7D198nSeAT0'],
+[8,'Mere Ishwar Mere Raam','Nitin','PK, Yatin, Prashant, Anoushka','','Pulak','Medium','6','https://www.youtube.com/watch?v=2gD1BLm91pQ'],
+[9,'Ambe Bhavani Sharade','Lakshmi Ji','Ravi, Nitin, Bhulu','Rahul','Pulak','Slow to medium','5','https://youtu.be/_69BtchVeV0'],
+[10,'Ramachandra Raghuveera Ramachandra Ranadheera','Prashant','PK, Ravi, Nitin, Sharda','Rahul','Pulak','Medium','5','https://youtu.be/L1KRi74TdEo'],
+[11,'Veer Hanumana','Anoushka','Pulak','Rahul','Pulak','Slow to medium','4','https://music.youtube.com/watch?v=G-TOmKfLFjI'],
+[12,'Chittiyaan To Mandiro Se Aati Hai Sabko','Yatin','','Rahul','Pulak','Medium','6','https://www.youtube.com/watch?v=7rhE4PDm4UU'],
+[13,'Shiv Tandav','Pulak','Anoushka','Anoushka','Rahul','','5',''],
+[14,'Rama Sumira Mana','Prashant','PK, Ravi, Bhulu, Sam','Rahul','Pulak','Slow','4','https://youtu.be/uAF8JM9AxY4'],
+[15,'Sai O Sai','Yatin','Ravi, Nitin','Rahul','Pulak','','8','https://www.youtube.com/watch?v=PM2U5Cz6YT0'],
+[16,'Shambho Shankara Shiva Shambho Shankara','Ravi','Bhulu, Prashant, Sam','Rahul','Pulak','Slow to medium','5','https://youtu.be/8MJRkmO7oQQ'],
+[17,'Sri Ram Ayenge','Bhulu','Ravi, Prashant, Sam','Rahul, with Pranav on saxophone','Pulak','','5','https://youtu.be/oHvtdDDIJIQ'],
+[18,'Deva Shri Ganesha','PK','Nitin, Prashant, Bhulu, Sharda','Rahul','Pulak','','6','https://www.youtube.com/watch?v=RYqJ5w-GrfM'],
+[19,'Tu Hee Saraswati','Pulak','Nitin, Yatin','Anoushka','Rahul','Fast','6','https://www.youtube.com/watch?v=ewiqDm2q1oQ'],
+[20,'Hanuman Chaleesa','Sam','Nitin, Ravi','Rahul','Pulak','','5','https://www.youtube.com/watch?v=_VjIcPYjMow'],
+[21,'Tera Shukra Karaan Saiyyaan Ji','Nitin','Bhulu, Yatin, Ravi, Anoushka','Rahul','Pulak','Slow to medium','6','https://www.youtube.com/watch?v=00Y99jqP7Jg'],
+[22,'Har Har Shambo','Bhulu, Sharda','Ravi, PK','Anoushka','Rahul','','5','https://youtu.be/nI-4eYxKQIg'],
+[23,'Srinivasa Govinda Sri Venkatesa Govinda','Lakshmi Ji','Ravi, Nitin, Prashant','Rahul','Pulak','Slow','4','https://youtu.be/AamfXx-4j3U'],
+[24,'Kush Honge Hanuman','Pulak, PK','Nitin, Yatin, Anoushka, Bhulu','Rahul','','Medium','6','https://youtube.com/playlist?list=OLAK5uy_lkxz9geWQs3rI5l8szVj7iNBVu6Hd9Ii4'],
+[25,'Vanamali Radha Ramana','Prashant','Ravi, Sam, Sharda','Rahul','Pulak','Medium','4','https://youtu.be/Jrc7fwyLf5I'],
+[26,'Brahmam Okkate, Para Brahmam Okkate','Lakshmi Ji','Ravi, Sam','Rahul','Pulak','Slow','4','https://youtu.be/lMJhaGk1XPI'],
+[27,'Shyam Teri Bansi','Anoushka','PK, Bhulu, Yatin','Rahul','Pulak','','5','https://www.youtube.com/watch?v=oKfXB3dB4_o']
+].map(([n,t,lead,cho,keys,dh,sp,min,yt])=>({n,t,lead,cho,keys,dh,sp,min,yt}));
+window.SONGS=S;
+const $=i=>document.getElementById(i),MAX=20;
+const swapped=x=>x.dh==='Rahul';
+S.forEach((x,i)=>{const p=S[i-1];x.swap=swapped(x)?`Swap seats: ${x.keys} on keys, Rahul on dholak`:p&&swapped(p)?`Swap back: ${x.keys} on keys, ${x.dh} on dholak`:''});
+let store={};try{store=JSON.parse(localStorage.getItem('b3-cues-shared'))||{}}catch{}
+store.notes??={};store.clips??={};let cur=S.find(x=>x.n===store.cur)||S[0],pin=store.pin||'';
+const save=()=>{try{localStorage.setItem('b3-cues-shared',JSON.stringify(store))}catch{}};
+const KINDS=['b','o'],NAME={b:'band',o:'original'};
+const au=new Audio();let playing='';
+const urls={};                               // slot such as b5 -> {id, url}, held in memory so weak Wi-Fi doesn't matter
+const has=(k,n)=>store.clips[k+n],best=n=>has('b',n)?'b':has('o',n)?'o':'';
+const say=t=>$('note').textContent=t;
+
+async function call(q,body){
+  const r=await fetch(API+(q||''),body?{method:'POST',body:JSON.stringify({pin,...body})}:{}),d=await r.json();
+  if(!d.ok)throw Object.assign(new Error(d.error),{told:1});return d;
+}
+const why=e=>e.told?e.message:'Could not reach the team folder. Check the internet and try again.';
+
+// downloaded clips are kept on the device, so the next visit is quick
+const DB=new Promise((ok,no)=>{try{const r=indexedDB.open('b3-cues-shared',1);r.onupgradeneeded=()=>r.result.createObjectStore('c');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
+const tx=async(mode,fn)=>{const t=(await DB).transaction('c',mode),q=fn(t.objectStore('c'));return new Promise((ok,no)=>{t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
+function hold(key,c){if(urls[key])URL.revokeObjectURL(urls[key].url);urls[key]={id:c.id,url:URL.createObjectURL(new Blob([c.buf],{type:c.type}))};tx('readwrite',s=>s.put(c,key)).catch(()=>{});return urls[key].url}
+const busy={};
+function load(key){                          // resolves to a playable URL for the current clip in this slot
+  const want=store.clips[key];if(urls[key]?.id===want)return Promise.resolve(urls[key].url);
+  return busy[key]??=(async()=>{
+    let c;try{c=await tx('readonly',s=>s.get(key))}catch{}
+    if(c?.id!==want){const d=await call('?fn=clip&key='+key),b=atob(d.data),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);c={id:d.id,type:d.type,buf:u.buffer}}
+    return hold(key,c)})().finally(()=>delete busy[key]);
+}
+const ready=()=>Object.keys(store.clips).filter(k=>urls[k]?.id===store.clips[k]).length;
+function net(t){const a=Object.keys(store.clips).length;$('net').textContent=t||(a?ready()===a?'All '+a+' clips are ready on this device.':'Getting clips: '+ready()+' of '+a+'.':'')}
+let run=0;
+async function sync(){
+  if(!API){net('This page is not connected to the team folder yet.');return}
+  const me=++run;let d;try{d=await call()}catch(e){net(Object.keys(store.clips).length?'Offline. '+ready()+' clips are ready on this device.':why(e));return}
+  store.clips=d.clips;store.notes=d.notes;save();fields();marks();net();
+  const q=Object.keys(d.clips).sort((a,b)=>a.slice(1)-b.slice(1)).filter(k=>urls[k]?.id!==d.clips[k]);let failed=0;
+  await Promise.all([1,2,3].map(async()=>{while(q.length&&me===run){try{await load(q.shift())}catch{failed++}net()}}));
+  if(failed&&me===run)net(failed+' clips did not download. Trying again in a minute.');
+}
+// any phone recording -> the first 20 seconds as a small WAV, which every phone can play
+async function wav(file){
+  const rate=22050,a=await new (window.OfflineAudioContext||webkitOfflineAudioContext)(1,1,rate).decodeAudioData(await file.arrayBuffer());
+  const n=Math.min(a.length,rate*MAX),v=new DataView(new ArrayBuffer(44+n*2)),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0))),ch=[...Array(a.numberOfChannels)].map((_,i)=>a.getChannelData(i));
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){let x=0;for(const c of ch)x+=c[i];v.setInt16(44+i*2,Math.max(-1,Math.min(1,x/ch.length))*32767,true)}
+  return v.buffer;
+}
+const b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+
+const ICON={play:'▶ ',stop:'■ '};
+function list(){$('list').innerHTML=S.map(x=>`<li data-n="${x.n}"><button class="go" id="go-${x.n}"><b>${x.n}</b><span><strong>${x.t}</strong><small>${x.lead}${x.sp?' · '+x.sp:''}</small>${x.swap?`<small><em>${x.swap}</em></small>`:''}</span></button><span class="ps"><button class="p" data-k="b" id="pb-${x.n}"></button><button class="p o" data-k="o" id="po-${x.n}"></button></span></li>`).join('')}
+function marks(){
+  for(const li of $('list').children){const n=+li.dataset.n;li.classList.toggle('on',n===cur.n);
+    for(const k of KINDS){const b=$('p'+k+'-'+n),h=!!has(k,n),on=playing===k+n;b.disabled=!h;b.textContent=on?'Stop':k==='b'?'Band':'Original';
+      b.setAttribute('aria-label',(h?(on?'Stop ':'Play '):'No ')+NAME[k]+' clip, song '+n)}}
+  for(const k of KINDS){const h=!!has(k,cur.n),on=playing===k+cur.n;$('play-'+k).disabled=!h;
+    $('play-'+k).textContent=h?(on?ICON.stop+'Stop':ICON.play+'Play '+NAME[k]):'No '+NAME[k]+' clip yet';
+    $('add-'+k).textContent=h?'Change':'Add clip';$('del-'+k).hidden=!h}
+  const q=best(cur.n),on=playing&&playing.slice(1)===String(cur.n);
+  $('play2').disabled=!q;$('play2').textContent=on?ICON.stop+'Stop':q?ICON.play+'Play '+NAME[on?playing[0]:q]:'No clip yet';
+  $('cnt').textContent=KINDS.map(k=>S.filter(x=>has(k,x.n)).length+' '+NAME[k]).join(', ')+' clips';
+}
+function fields(){for(const f of['scale','beat','start']){const i=$('f-'+f);if(document.activeElement!==i||i.readOnly)i.value=store.notes[cur.n]?.[f]||''}}
+function show(x,scroll){
+  document.activeElement?.blur?.();
+  cur=x;store.cur=x.n;save();$('note').textContent='';
+  $('n').textContent=x.n;$('t').textContent=x.t;$('l').textContent=x.lead+(x.cho?'. Chorus: '+x.cho:'');
+  $('sw').textContent=x.swap;$('sw').hidden=!x.swap;
+  $('k').textContent=x.keys||'Not decided';$('d').textContent=x.dh||'Not decided';$('s').textContent=x.sp||'Not set';$('m').textContent=x.min+' min';
+  $('yt').hidden=!x.yt;if(x.yt)$('yt').href=x.yt;
+  fields();
+  $('prev').disabled=x.n===1;$('next').disabled=x.n===27;marks();
+  if(scroll)$('cue').scrollIntoView({block:'start'});
+}
+function stop(){au.pause();playing='';for(const k of KINDS)$('prog-'+k).style.width='0';marks()}
+async function toggle(k,n){
+  if(playing===k+n)return stop();
+  if(!has(k,n))return;
+  stop();const key=k+n,cold=urls[key]?.id!==store.clips[key];playing=key;marks();
+  try{if(cold){say('Getting the clip...');const src=await load(key);if(playing!==key)return;au.src=src;say('')}else au.src=urls[key].url;await au.play()}
+  catch(e){if(e.name==='AbortError'||playing!==key)return;stop();say(e.name==='NotAllowedError'?'The clip is ready. Tap play again.':e.name==='NotSupportedError'?'This phone could not play that clip.':why(e))}
+}
+au.ontimeupdate=()=>{if(!playing)return;const len=Math.min(MAX,au.duration||MAX);if(playing.slice(1)===String(cur.n))$('prog-'+playing[0]).style.width=Math.min(100,au.currentTime/len*100)+'%';if(au.currentTime>=MAX)stop()};
+au.onended=stop;
+const move=d=>{const x=S[S.indexOf(cur)+d];if(x){stop();show(x,true)}};
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+$('play2').onclick=()=>playing.slice(1)===String(cur.n)?stop():toggle(best(cur.n),cur.n);
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.closest('li').dataset.n,x=S[n-1];if(b.dataset.k){if(cur!==x)show(x);toggle(b.dataset.k,n)}else{stop();show(x,true)}};
+for(const f of['scale','beat','start'])$('f-'+f).onchange=async e=>{const n=cur.n,value=e.target.value;(store.notes[n]??={})[f]=value;save();
+  try{await call('',{fn:'note',n,field:f,value});say('Song '+n+': note saved for the team.')}catch(x){say('Song '+n+': note not saved. '+why(x))}};
+for(const k of KINDS){
+$('play-'+k).onclick=()=>toggle(k,cur.n);
+$('file-'+k).onchange=async e=>{
+  const f=e.target.files[0],n=cur.n,key=k+n;e.target.value='';if(!f)return;stop();
+  if(f.size>3e7)return say('That file is too large. Trim it to about 20 seconds first.');
+  say(`Song ${n}: saving the ${NAME[k]} clip...`);let buf;
+  try{buf=await wav(f)}catch{return say('This phone could not read that file. Try an MP3 or M4A, or send it to Ravi.')}
+  try{const d=await call('',{fn:'save',key,data:b64(buf)});store.clips[key]=d.id;save();hold(key,{id:d.id,type:'audio/wav',buf});marks();net();say(`Song ${n}: ${NAME[k]} clip saved for the whole team.`)}
+  catch(x){say(`Song ${n}: clip not saved. `+why(x))}
+};
+$('del-'+k).onclick=async e=>{const n=cur.n,key=k+n,b=e.target;
+  if(b.dataset.sure!==key){b.dataset.sure=key;b.textContent='Tap again to remove for everyone';setTimeout(()=>{b.dataset.sure='';b.textContent='Remove clip'},4000);return}
+  stop();try{await call('',{fn:'remove',key});delete store.clips[key];save();marks();net();say('Clip removed for everyone.')}catch(x){say('Clip not removed. '+why(x))}};
+}
+function lock(){document.body.classList.toggle('lock',!pin);for(const f of['scale','beat','start'])$('f-'+f).readOnly=!pin;$('pinv').hidden=!!pin;$('pinl').textContent=pin?'You can add clips and notes.':'Adding clips or notes? Team PIN';$('pinb').textContent=pin?'Lock for stage':'Unlock'}
+$('pin').onsubmit=async e=>{e.preventDefault();if(pin)pin='';else{pin=$('pinv').value.trim();try{await call('',{fn:'pin'})}catch(x){pin='';net(why(x));return}net()}$('pinv').value='';store.pin=pin;save();lock()};
+
+list();lock();show(cur);sync();
+setInterval(()=>{if(!document.hidden)sync()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+}</script></body></html>

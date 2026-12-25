@@ -31,7 +31,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .f{display:grid;grid-template-columns:1fr 1fr 2fr;gap:12px;margin-top:14px}.f label{color:var(--mut);font-size:14px}
 .f input{display:block;width:100%;min-height:46px;font-size:17px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
 a{color:var(--acc)}
-h3{font-size:22px;margin:26px 0 6px}
+h3{font-size:22px;margin:0}.hd{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:26px 0 8px}#pulled{color:var(--mut);font-size:15px;margin-bottom:8px}#pulled:empty{display:none}
 ol{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
 li.on{background:var(--card);box-shadow:0 0 0 8px var(--card);border-radius:4px}
 .go{background:none;text-align:start;display:grid;grid-template-columns:42px minmax(0,1fr);padding:9px 0;align-items:start}
@@ -55,49 +55,51 @@ nav .w{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:10px}nav button{min-
 </div><p id="note" role="status"></p>
 <div class="f"><label>Scale<input id="f-scale" autocomplete="off"></label><label>Beat (taal)<input id="f-beat" autocomplete="off"></label><label>Who starts, first notes<input id="f-start" autocomplete="off"></label></div>
 </div></section>
-<div class="w"><form id="pin"><label for="pinv" id="pinl">Adding clips or notes? Team PIN</label><input id="pinv" inputmode="numeric" autocomplete="off"><button class="sec" id="pinb">Unlock</button><span id="net" role="status"></span></form><h3>All 27 songs <span id="cnt" style="color:var(--mut);font-size:16px"></span></h3><ol id="list"></ol>
+<div class="w"><form id="pin"><label for="pinv" id="pinl">Adding clips or notes? Team PIN</label><input id="pinv" inputmode="numeric" autocomplete="off"><button class="sec" id="pinb">Unlock</button><span id="net" role="status"></span></form><div class="hd"><h3><span id="all"></span> <span id="cnt" style="color:var(--mut);font-size:16px"></span></h3><button class="sec" id="pull">Update from sheet</button></div><p id="pulled" role="status"></p><ol id="list"></ol>
 <p style="color:var(--mut);font-size:15px;margin-top:16px">Band clips play for up to 20 seconds and originals for up to 60. Tap the bar under a clip to jump ahead, for example past an ad. Speed is from the December 16 sheet, and blank where that sheet had none.</p></div></main>
 <nav><div class="w"><button class="sec" id="prev">Back</button><button class="play" id="play2" style="min-height:56px;font-size:18px;padding:6px"></button><button class="sec" id="next">Next</button></div></nav>
 <script>{
 // The Apps Script web app address (ends in /exec) that stores the team's clips and notes.
 const API='https://script.google.com/macros/s/AKfycbzNKZ-nTfa6mn8FucQEtAQNoddyK8BJzg9Ga7YrhUKVsXtDQhMNmX_oOBjV0uoV-RUjTw/exec';
-// number, title, lead, chorus, keys, dholak, speed, minutes, reference link, storage slot.
+// number, title, lead, chorus, keys, dholak, speed, minutes, reference link, storage slot, title as typed in the sheet.
 // The slot is where this song's clips and notes are kept in the team folder. It never changes when songs are reordered.
-const S=[
-[1,'Ekdanta (improvised)','Anoushka','Bhulu, PK','Rahul','Pulak','Medium to fast','6 to 7','https://music.youtube.com/watch?v=ym4o5F8ncY0',1],
-[2,'Har Har Mahadev Kirtan (few sections)','Pulak (shlok), then PK, Bhulu, Prashant, Nitin','Full team','Rahul','Pulak','Medium','7','https://youtu.be/KaXJnrkwTUQ',2],
-[3,'Baaje Muraliya Baaje','Rahul','','Rahul','Pulak','','6','https://youtu.be/FBybFhXzp2c',3],
-[4,'Maat Ang Chola Saaje','Yatin','Nitin, Anoushka, Sharda','Rahul','Pulak','Medium','6','https://www.youtube.com/watch?v=b7SRHfF1sMA',4],
-[5,'Shirdi Waale Sai Baba','Pulak','PK, Prashant, Ravi','Anoushka','Rahul','','6','https://youtu.be/swOjBCcUXjU',5],
-[6,'Deva Shri Ganesha','PK','Nitin, Prashant, Bhulu, Sharda','Sid','Rahul','','6','https://www.youtube.com/watch?v=RYqJ5w-GrfM',18],
-[7,'Adharam Madhuram','Bhulu','PK, Prashant, Anoushka, Nitin','Rahul','Pulak','Medium','5','https://youtu.be/7D198nSeAT0',7],
-[8,'Mere Ishwar Mere Raam','Nitin','PK, Yatin, Prashant, Anoushka','Rahul','Pranav','Medium','6','https://www.youtube.com/watch?v=2gD1BLm91pQ',8],
-[9,'Ambe Bhavani Sharade','Lakshmi Ji','Ravi, Nitin, Bhulu','Rahul','Pulak','Slow to medium','5','https://youtu.be/_69BtchVeV0',9],
-[10,'Ramachandra Raghuveera Ramachandra Ranadheera','Prashant','PK, Ravi, Nitin, Sharda','Rahul','Pulak','Medium','5','https://youtu.be/L1KRi74TdEo',10],
-[11,'Veer Hanumana','Anoushka','Pulak','Rahul','Pulak','Slow to medium','4','https://music.youtube.com/watch?v=G-TOmKfLFjI',11],
-[12,'Chittiyaan To Mandiro Se Aati Hai Sabko','Yatin','','Rahul','Pulak','Medium','6','https://www.youtube.com/watch?v=7rhE4PDm4UU',12],
-[13,'Tu Hee Saraswati','Pulak','Nitin, Yatin','Anoushka','Rahul','Fast','6','https://www.youtube.com/watch?v=ewiqDm2q1oQ',19],
-[14,'Aisa Damru Bajaya Bholenath Ne','PK','Nitin, Prashant, Yatin','Rahul','Pulak','Fast','7','https://youtu.be/yrPbhKqdez8',6],
-[15,'Shambho Shankara Shiva Shambho Shankara','Ravi','Bhulu, Prashant, Sam','Rahul','Pulak','Slow to medium','5','https://youtu.be/8MJRkmO7oQQ',16],
-[16,'Shyam Teri Bansi','Anoushka, PK','','Rahul','Pulak','','5','https://www.youtube.com/watch?v=oKfXB3dB4_o',27],
-[17,'Sri Ram Ayenge','Bhulu','Ravi, Prashant, Sam, Sharda','Rahul, with Pranav on saxophone','Pulak','','5','https://youtu.be/oHvtdDDIJIQ',17],
-[18,'Rama Sumira Mana','Prashant','Ravi, Bhulu, Sharda','Rahul','Pulak','Slow','4','https://youtu.be/uAF8JM9AxY4',14],
-[19,'Tune Mujhe Bulaya Sherawaliye','Pulak','Yatin, Nitin, Bhulu','Anoushka','Rahul','','5','https://youtu.be/y-lNzgrUEnk',13],
-[20,'Hanuman Chaleesa','Sam','Nitin, Ravi','Rahul','Pulak','','5','https://www.youtube.com/watch?v=_VjIcPYjMow',20],
-[21,'Tera Shukra Karaan Saiyyaan Ji','Nitin','Bhulu, Yatin, Ravi, Anoushka','Rahul','Pulak','Slow to medium','6','https://www.youtube.com/watch?v=00Y99jqP7Jg',21],
-[22,'Har Har Shambo','Bhulu, Sharda','Ravi, PK','Anoushka','Rahul','','5','https://youtu.be/nI-4eYxKQIg',22],
-[23,'Srinivasa Govinda Sri Venkatesa Govinda','Lakshmi Ji','Ravi, Nitin, Sam, Prashant','Rahul','Pulak','Slow','4','https://youtu.be/AamfXx-4j3U',23],
-[24,'Kush Honge Hanuman','PK','Nitin, Yatin, Anoushka, Bhulu','Rahul','Pulak','Medium','6','https://youtu.be/WOEhBViKLNE',24],
-[25,'Vanamali Radha Ramana','Prashant','Ravi, Sam, Sharda','Rahul','Pulak','Medium','4','https://youtu.be/Jrc7fwyLf5I',25],
-[26,'Brahmam Okkate, Para Brahmam Okkate','Lakshmi Ji','Ravi, Sam','Rahul','Pulak','Slow','4','https://youtu.be/lMJhaGk1XPI',26],
-[27,'Sai O Sai','Yatin','Nitin, Pulak, Ravi','Rahul','Pulak','','8','https://youtu.be/og7LGtNjmvE',15]
-].map(([n,t,lead,cho,keys,dh,sp,min,yt,slot])=>({n,t,lead,cho,keys,dh,sp,min,yt,slot}));
+let S=[
+[1,'Ekdanta (improvised)','Anoushka','Bhulu, PK','Rahul','Pulak','Medium to fast','6 to 7','https://music.youtube.com/watch?v=ym4o5F8ncY0',1,"EKDANTA Improvise"],
+[2,'Har Har Mahadev Kirtan (few sections)','Pulak (shlok), then PK, Bhulu, Prashant, Nitin','Full team','Rahul','Pulak','Medium','7','https://youtu.be/KaXJnrkwTUQ',2,"Har Har Mahadev Kirtan - Few Sections"],
+[3,'Baaje Muraliya Baaje','Rahul','','Rahul','Pulak','','6','https://youtu.be/FBybFhXzp2c',3,"Baaje Muraliya baaje"],
+[4,'Maat Ang Chola Saaje','Yatin','Nitin, Anoushka, Sharda','Rahul','Pulak','Medium','6','https://www.youtube.com/watch?v=b7SRHfF1sMA',4,"Maat Ang Chola Saaje"],
+[5,'Shirdi Waale Sai Baba','Pulak','PK, Prashant, Ravi','Anoushka','Rahul','','6','https://youtu.be/swOjBCcUXjU',5,"Shirdi Waale Sai Baba"],
+[6,'Deva Shri Ganesha','PK','Nitin, Prashant, Bhulu, Sharda','Sid','Rahul','','6','https://www.youtube.com/watch?v=RYqJ5w-GrfM',18,"Deva Shri Ganesha"],
+[7,'Adharam Madhuram','Bhulu','PK, Prashant, Anoushka, Nitin','Rahul','Pulak','Medium','5','https://youtu.be/7D198nSeAT0',7,"Adharam Madhuram"],
+[8,'Mere Ishwar Mere Raam','Nitin','PK, Yatin, Prashant, Anoushka','Rahul','Pranav','Medium','6','https://www.youtube.com/watch?v=2gD1BLm91pQ',8,"Mere Ishwar Mere Raam"],
+[9,'Ambe Bhavani Sharade','Lakshmi Ji','Ravi, Nitin, Bhulu','Rahul','Pulak','Slow to medium','5','https://youtu.be/_69BtchVeV0',9,"Ambe Bhavani Sharade"],
+[10,'Ramachandra Raghuveera Ramachandra Ranadheera','Prashant','PK, Ravi, Nitin, Sharda','Rahul','Pulak','Medium','5','https://youtu.be/L1KRi74TdEo',10,"Ramachandra Raghuveera Ramachandra Ranadheera"],
+[11,'Veer Hanumana','Anoushka','Pulak','Rahul','Pulak','Slow to medium','4','https://music.youtube.com/watch?v=G-TOmKfLFjI',11,"Veer Hanumana"],
+[12,'Chittiyaan To Mandiro Se Aati Hai Sabko','Yatin','','Rahul','Pulak','Medium','6','https://www.youtube.com/watch?v=7rhE4PDm4UU',12,"Chittiyaan To mandiro se aati hai sabko"],
+[13,'Tu Hee Saraswati','Pulak','Nitin, Yatin','Anoushka','Rahul','Fast','6','https://www.youtube.com/watch?v=ewiqDm2q1oQ',19,"Tu Hee saraswati"],
+[14,'Aisa Damru Bajaya Bholenath Ne','PK','Nitin, Prashant, Yatin','Rahul','Pulak','Fast','7','https://youtu.be/yrPbhKqdez8',6,"Aisa damru bajaya Bholenath ne sara kailash"],
+[15,'Shambho Shankara Shiva Shambho Shankara','Ravi','Bhulu, Prashant, Sam','Rahul','Pulak','Slow to medium','5','https://youtu.be/8MJRkmO7oQQ',16,"Shambho Shankara Shiva Shambho Shankara"],
+[16,'Shyam Teri Bansi','Anoushka, PK','','Rahul','Pulak','','5','https://www.youtube.com/watch?v=oKfXB3dB4_o',27,"Shyam teri bansi"],
+[17,'Sri Ram Ayenge','Bhulu','Ravi, Prashant, Sam, Sharda','Rahul, with Pranav on saxophone','Pulak','','5','https://youtu.be/oHvtdDDIJIQ',17,"Sri Ram Ayenge"],
+[18,'Rama Sumira Mana','Prashant','Ravi, Bhulu, Sharda','Rahul','Pulak','Slow','4','https://youtu.be/uAF8JM9AxY4',14,"Rama Sumira Mana"],
+[19,'Tune Mujhe Bulaya Sherawaliye','Pulak','Yatin, Nitin, Bhulu','Anoushka','Rahul','','5','https://youtu.be/y-lNzgrUEnk',13,"Tune mujhe bulaya sherawaalien"],
+[20,'Hanuman Chaleesa','Sam','Nitin, Ravi','Rahul','Pulak','','5','https://www.youtube.com/watch?v=_VjIcPYjMow',20,"Hanuman Chaleesa"],
+[21,'Tera Shukra Karaan Saiyyaan Ji','Nitin','Bhulu, Yatin, Ravi, Anoushka','Rahul','Pulak','Slow to medium','6','https://www.youtube.com/watch?v=00Y99jqP7Jg',21,"Tera shukra karaan Saiyyaan Ji"],
+[22,'Har Har Shambo','Bhulu, Sharda','Ravi, PK','Anoushka','Rahul','','5','https://youtu.be/nI-4eYxKQIg',22,"Har Har Shambo"],
+[23,'Srinivasa Govinda Sri Venkatesa Govinda','Lakshmi Ji','Ravi, Nitin, Sam, Prashant','Rahul','Pulak','Slow','4','https://youtu.be/AamfXx-4j3U',23,"Srinivasa Govinda Sri Venkatesa Govinda"],
+[24,'Kush Honge Hanuman','PK','Nitin, Yatin, Anoushka, Bhulu','Rahul','Pulak','Medium','6','https://youtu.be/WOEhBViKLNE',24,"Kush Honge Hanuman"],
+[25,'Vanamali Radha Ramana','Prashant','Ravi, Sam, Sharda','Rahul','Pulak','Medium','4','https://youtu.be/Jrc7fwyLf5I',25,"Vanamali Radha Ramana"],
+[26,'Brahmam Okkate, Para Brahmam Okkate','Lakshmi Ji','Ravi, Sam','Rahul','Pulak','Slow','4','https://youtu.be/lMJhaGk1XPI',26,"Brahma mokaTE, Para Brahma mokaTE"],
+[27,'Sai O Sai','Yatin','Nitin, Pulak, Ravi','Rahul','Pulak','','8','https://youtu.be/og7LGtNjmvE',15,"Sai O Sai"]
+].map(([n,t,lead,cho,keys,dh,sp,min,yt,slot,raw])=>({n,t,lead,cho,keys,dh,sp,min,yt,slot,raw}));
 window.SONGS=S;
 const $=i=>document.getElementById(i),MAX={b:20,o:60};  // seconds played: band clip, original song
 const usual=x=>x.keys.startsWith('Rahul')&&x.dh==='Pulak',pair=x=>x.keys.split(',')[0]+x.dh;
-S.forEach((x,i)=>{const p=S[i-1];x.swap=p&&pair(p)!==pair(x)?`${usual(x)?'Swap back':'Swap seats'}: ${x.keys} on keys, ${x.dh} on dholak`:''});
+const swaps=()=>S.forEach((x,i)=>{const p=S[i-1];x.swap=p&&pair(p)!==pair(x)?`${usual(x)?'Swap back':'Swap seats'}: ${x.keys} on keys, ${x.dh} on dholak`:''});
+let used=[];                                 // songs that left the sheet, so their clips come back if they return
+function adopt(v){if(!v?.songs?.length)return false;const was=JSON.stringify(S);S=v.songs.map((x,i)=>({...x,n:i+1}));used=v.used||[];swaps();return JSON.stringify(S)!==was}
 let store={};try{store=JSON.parse(localStorage.getItem('b3-cues-shared'))||{}}catch{}
-store.notes??={};store.clips??={};let cur=S.find(x=>x.n===store.cur)||S[0],pin=store.pin||'';
+store.notes??={};store.clips??={};adopt(store.schedule)||swaps();let cur=S.find(x=>x.n===store.cur)||S[0],pin=store.pin||'';
 const save=()=>{try{localStorage.setItem('b3-cues-shared',JSON.stringify(store))}catch{}};
 const KINDS=['b','o'],NAME={b:'band',o:'original'};
 const au=new Audio();let playing='';
@@ -123,14 +125,22 @@ function load(key){                          // resolves to a playable URL for t
     if(c?.id!==want){const d=await call('?fn=clip&key='+key),b=atob(d.data),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);c={id:d.id,type:b.startsWith('RIFF')?'audio/wav':/^(ID3|\xff[\xe0-\xff])/.test(b)?'audio/mpeg':d.type,buf:u.buffer}}
     return hold(key,c)})().finally(()=>delete busy[key]);
 }
-const ready=()=>Object.keys(store.clips).filter(k=>urls[k]?.id===store.clips[k]).length;
-function net(t){const a=Object.keys(store.clips).length;$('net').textContent=t||(a?ready()===a?'All '+a+' clips are ready on this device.':'Getting clips: '+ready()+' of '+a+'.':'')}
+const listed=()=>S.flatMap(x=>KINDS.map(k=>k+x.slot)).filter(k=>store.clips[k]);
+const ready=()=>listed().filter(k=>urls[k]?.id===store.clips[k]).length;
+function net(t){const a=listed().length;$('net').textContent=t||(a?ready()===a?'All '+a+' clips are ready on this device.':'Getting clips: '+ready()+' of '+a+'.':'')}
+// a new song list: stay on the same song, and never cut off a clip that is playing
+function redraw(v){
+  const slot=cur.slot,on=playing&&{k:playing[0],slot:S[playing.slice(1)-1]?.slot};
+  store.schedule=v;save();if(!adopt(v))return;
+  const now=on&&S.find(x=>x.slot===on.slot);if(on&&!now)stop();else if(on)playing=on.k+now.n;
+  list();paint(S.find(x=>x.slot===slot)||S[0]);
+}
 let run=0;
 async function sync(){
   if(!API){net('This page is not connected to the team folder yet.');return}
-  const me=++run;let d;try{d=await call()}catch(e){net(Object.keys(store.clips).length?'Offline. '+ready()+' clips are ready on this device.':why(e));return}
-  store.clips=d.clips;store.notes=d.notes;save();fields();marks();net();
-  const q=S.flatMap(x=>KINDS.map(k=>k+x.slot)).filter(k=>d.clips[k]&&urls[k]?.id!==d.clips[k]);let failed=0;
+  const me=++run;let d;try{d=await call()}catch(e){net(listed().length?'Offline. '+ready()+' clips are ready on this device.':why(e));return}
+  store.clips=d.clips;store.notes=d.notes;save();if(d.schedule)redraw(d.schedule);fields();marks();net();
+  const q=listed().filter(k=>urls[k]?.id!==d.clips[k]);let failed=0;
   await Promise.all([1,2,3].map(async()=>{while(q.length&&me===run){try{await load(q.shift())}catch{failed++}net()}}));
   if(failed&&me===run)net(failed+' clips did not download. Trying again in a minute.');
 }
@@ -145,7 +155,8 @@ async function wav(file,secs){
 const b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
 
 const ICON={play:'▶ ',stop:'■ '};
-function list(){$('list').innerHTML=S.map(x=>`<li data-n="${x.n}"><button class="go" id="go-${x.n}"><b>${x.n}</b><span><strong>${x.t}</strong><small>${x.lead}${x.sp?' · '+x.sp:''}</small>${x.swap?`<small><em>${x.swap}</em></small>`:''}</span></button><span class="ps"><button class="p" data-k="b" id="pb-${x.n}"></button><button class="p o" data-k="o" id="po-${x.n}"></button></span></li>`).join('')}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function list(){$('all').textContent='All '+S.length+' songs';$('list').innerHTML=S.map(x=>`<li data-n="${x.n}"><button class="go" id="go-${x.n}"><b>${x.n}</b><span><strong>${esc(x.t)}</strong><small>${esc(x.lead)}${x.sp?' · '+esc(x.sp):''}</small>${x.swap?`<small><em>${esc(x.swap)}</em></small>`:''}</span></button><span class="ps"><button class="p" data-k="b" id="pb-${x.n}"></button><button class="p o" data-k="o" id="po-${x.n}"></button></span></li>`).join('')}
 function marks(){
   for(const li of $('list').children){const n=+li.dataset.n;li.classList.toggle('on',n===cur.n);
     for(const k of KINDS){const b=$('p'+k+'-'+n),h=!!has(k,n),on=playing===k+n;b.disabled=!h;b.textContent=on?'Stop':k==='b'?'Band':'Original';
@@ -159,15 +170,17 @@ function marks(){
 }
 function fields(){for(const f of['scale','beat','start']){const i=$('f-'+f);if(document.activeElement!==i||i.readOnly)i.value=store.notes[cur.slot]?.[f]||''}}
 function show(x,scroll){
-  document.activeElement?.blur?.();
-  cur=x;store.cur=x.n;save();$('note').textContent='';
+  document.activeElement?.blur?.();$('note').textContent='';paint(x);
+  if(scroll)$('cue').scrollIntoView({block:'start'});
+}
+function paint(x){
+  cur=x;store.cur=x.n;save();
   $('n').textContent=x.n;$('t').textContent=x.t;$('l').textContent=x.lead+(x.cho?'. Chorus: '+x.cho:'');
   $('sw').textContent=x.swap;$('sw').hidden=!x.swap;
-  $('k').textContent=x.keys||'Not decided';$('d').textContent=x.dh||'Not decided';$('s').textContent=x.sp||'Not set';$('m').textContent=x.min+' min';
+  $('k').textContent=x.keys||'Not decided';$('d').textContent=x.dh||'Not decided';$('s').textContent=x.sp||'Not set';$('m').textContent=x.min?x.min+' min':'Not set';
   $('yt').hidden=!x.yt;if(x.yt)$('yt').href=x.yt;
   fields();
-  $('prev').disabled=x.n===1;$('next').disabled=x.n===27;marks();
-  if(scroll)$('cue').scrollIntoView({block:'start'});
+  $('prev').disabled=x.n===1;$('next').disabled=x.n===S.length;marks();
 }
 function stop(){au.pause();playing='';for(const k of KINDS)$('prog-'+k).style.width='0';marks()}
 async function toggle(k,n){
@@ -203,6 +216,54 @@ $('del-'+k).onclick=async e=>{const n=cur.n,key=k+slot(n),b=e.target;
 }
 function lock(){document.body.classList.toggle('lock',!pin);for(const f of['scale','beat','start'])$('f-'+f).readOnly=!pin;$('pinv').hidden=!!pin;$('pinl').textContent=pin?'You can add clips and notes.':'Adding clips or notes? Team PIN';$('pinb').textContent=pin?'Lock for stage':'Unlock'}
 $('pin').onsubmit=async e=>{e.preventDefault();if(pin)pin='';else{pin=$('pinv').value.trim();try{await call('',{fn:'pin'})}catch(x){pin='';net(why(x));return}net()}$('pinv').value='';store.pin=pin;save();lock()};
+
+// ---- Update from sheet ----
+const flat=t=>t.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu,'');
+const grams=t=>{const s=flat(t),m={};for(let i=0;i<s.length-1;i++)m[s.slice(i,i+2)]=(m[s.slice(i,i+2)]||0)+1;return m};
+function alike(a,b){const x=grams(a),y=grams(b);let hit=0,all=0;for(const g in x){hit+=Math.min(x[g],y[g]||0);all+=x[g]}for(const g in y)all+=y[g];return all?2*hit/all:0}
+const vid=u=>/^https:\/\/\S*(?:[?&]v=|youtu\.be\/)([\w-]{11})/.exec(u||'')?.[1];
+const SPELL={annoushka:'Anoushka',anouhska:'Anoushka',lakshmi:'Lakshmi Ji',lakshmiji:'Lakshmi Ji'};
+const people=t=>[...new Set(t.replace(/\([^)]*\)/g,' ').split(/[\/,.\n&+]+/).map(p=>p.trim().replace(/\s+/g,' ')).filter(p=>p&&!/^(n ?a|tbd|none|-)$/i.test(p)).map(p=>SPELL[flat(p)]||p))];
+const names=t=>/^\s*n\/?a\s*$/i.test(t)?[]:people(t);
+function singers(t){const m=/^\s*start with\s+(.+?)\s*\(\s*(.+?)\s*\)(.*)$/is.exec(t);return m?`${m[1]} (${m[2]}), then ${names(m[3]).join(', ')}`:names(t).join(', ')}
+function readSheet(rows){
+  const at=rows.findIndex(r=>r.some(c=>/bhajan|song/i.test(c))&&r.some(c=>/singer|lead/i.test(c)));if(at<0)throw Error('it has no Bhajan and Singer columns');
+  const col=re=>rows[at].findIndex(c=>re.test(c)),C={t:col(/bhajan|song/i),yt:col(/youtube|link/i),lead:col(/singer|lead/i),cho:col(/chorus/i),keys:col(/pia+no|keys|keyboard/i),dh:col(/dholak|tabla/i),min:col(/duration|length/i),st:col(/status/i)};
+  return rows.slice(at+1).map(r=>{const g=k=>C[k]<0?'':String(r[C[k]]||'').trim();if(!g('t'))return null;
+    const lead=singers(g('lead')),cut=/cut short to\s*(\d+)\s*(?:-|to)\s*(\d+)/i.exec(g('st')),k=names(g('keys')),sax=k.filter(p=>/sax/i.test(p)).map(p=>p.replace(/\s*sax\w*/i,''));
+    return{raw:g('t'),lead,cho:/full team/i.test(g('cho'))?'Full team':names(g('cho')).filter(p=>p!==lead).join(', '),
+      keys:k.filter(p=>!/sax/i.test(p)).join(', ')+(sax.length?`, with ${sax.join(' and ')} on saxophone`:''),dh:names(g('dh')).join(', '),min:cut?cut[1]+' to '+cut[2]:(/\d+(\s*-\s*\d+)?/.exec(g('min'))||[''])[0],yt:g('yt')}}).filter(Boolean);
+}
+// match every sheet row to the song it was before, so its clips, notes and speed go with it
+function merge(rows){
+  const old=[...S,...used],pairs=[],got=new Map,taken=new Set;
+  rows.forEach((r,i)=>old.forEach((o,j)=>{const v=vid(r.yt),same=flat(r.raw)===flat(o.raw||o.t),sc=same?2:v&&v===vid(o.yt)?1.5:Math.max(alike(r.raw,o.raw||o.t),alike(r.raw,o.t));if(sc>=.72)pairs.push([sc,i,j])}));
+  pairs.sort((a,b)=>b[0]-a[0]);for(const[,i,j]of pairs)if(!got.has(i)&&!taken.has(j)){got.set(i,old[j]);taken.add(j)}
+  if(got.size<rows.length/2||rows.length<5)throw Error('most of its songs are not ones this page knows');
+  const busySlots=new Set([...old.map(o=>o.slot),...Object.keys(store.clips).map(k=>+k.slice(1)),...Object.keys(store.notes).map(Number)]);let next=28;
+  const songs=rows.map((r,i)=>{const o=got.get(i),v=vid(r.yt);let slot=o?.slot;if(!o){while(busySlots.has(next))next++;if(next>99)throw Error('there are too many songs');busySlots.add(slot=next)}
+    return{n:i+1,t:o&&flat(r.raw)===flat(o.raw||o.t)?o.t:r.raw,lead:r.lead,cho:r.cho,keys:r.keys,dh:r.dh,sp:o?.sp||'',min:r.min,yt:v?(v===vid(o?.yt)?o.yt:'https://youtu.be/'+v):o?.yt||'',slot,raw:r.raw}});
+  return{songs,used:old.filter((o,j)=>!taken.has(j)).map(({swap,...o})=>o)};
+}
+function changes(was,now){
+  const by=new Map(was.map(x=>[x.slot,x])),here=new Set(now.map(x=>x.slot)),F=['t','lead','cho','keys','dh','min','yt'],part=(h,a)=>a.length?h+a.join(', ')+'.':'';
+  const old=now.filter(x=>by.has(x.slot));
+  return[part('New: ',now.filter(x=>!by.has(x.slot)).map(x=>x.n+' '+x.t)),part('Removed: ',was.filter(x=>!here.has(x.slot)).map(x=>x.t)),
+    part('Now at a new number: ',old.filter(x=>by.get(x.slot).n!==x.n).map(x=>x.n+' '+x.t)),part('Details changed: ',old.filter(x=>F.some(f=>(by.get(x.slot)[f]||'')!==(x[f]||''))).map(x=>x.n+' '+x.t)),
+    part('New YouTube link, so check the original clip: ',old.filter(x=>store.clips['o'+x.slot]&&vid(by.get(x.slot).yt)!==vid(x.yt)).map(x=>x.n+' '+x.t))].filter(Boolean).join(' ')||'No changes.';
+}
+$('pull').onclick=async e=>{
+  const tell=t=>$('pulled').textContent=t,b=e.currentTarget;
+  if(!pin){tell('Enter the team PIN above and tap Unlock first, because this updates the page for everyone.');$('pinv').focus();return}
+  b.disabled=true;tell('Reading the sheet...');
+  try{
+    const d=await call('',{fn:'sheet'}),was=S;let v;
+    try{v=merge(readSheet(d.rows))}catch(x){throw Object.assign(Error('The sheet did not look right: '+x.message+'. Nothing was changed.'),{told:1})}
+    await call('',{fn:'schedule',schedule:v});run++;redraw(v);
+    tell('Updated from the sheet at '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'. '+changes(was,S));sync();
+  }catch(x){tell(x.message==='Unknown request.'?'This button starts working once the new script is deployed.':why(x))}
+  b.disabled=false;
+};
 
 list();lock();show(cur);sync();
 setInterval(()=>{if(!document.hidden)sync()},60000);

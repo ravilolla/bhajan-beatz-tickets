@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bhajan Beatz evening guide</title>
+<meta name="claude:search" content="Phone-friendly event program for Bhajan Beatz, a devotional music evening. Guests open it from a QR code to see the evening's timings, the three kinds of music, call-and-answer lines to sing, the band, the dinner menu and house rules. Deep purple and gold with a lotus emblem. Also: brochure, digital program, menu card.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="b3.png">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0630;--plum:#3a0f5c;--rose:#8c1762;--gold:#ffcf5c;--ink:#fff;--mut:#dccbf0;--line:#5a3a7d}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:64px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
+section,footer,.hero{padding:44px max(20px,calc(50vw - 440px))}
+h1{font-size:clamp(38px,11vw,60px);font-weight:800;line-height:1.02;color:var(--gold)}
+h2{font-size:32px;font-weight:800;line-height:1.1;color:var(--gold);margin-bottom:6px;text-wrap:balance}
+h3{font-size:22px;font-weight:800;line-height:1.2}
+.lead{color:var(--mut);max-width:34em;margin-bottom:22px}
+.hero{position:relative;overflow:hidden;text-align:center;padding-top:26px;padding-bottom:34px;background:radial-gradient(circle at 50% 190px,#8c1762 0,#4b1272 42%,var(--bg) 88%)}
+.hero svg{position:absolute;left:50%;top:-110px;width:600px;height:600px;margin-left:-300px}
+.hero>*:not(svg){position:relative}.hero img{display:block;width:min(66vw,290px);margin:0 auto 18px;aspect-ratio:1;object-fit:contain}
+.hero p{font-size:18px;margin-top:8px}.hero small{display:block;font-size:15px;color:var(--mut)}
+nav{position:sticky;top:0;z-index:2;background:var(--gold);display:flex;justify-content:center}
+nav a{flex:1;max-width:150px;text-align:center;color:#2a0845;font-weight:800;text-decoration:none;padding:12px 4px;min-height:48px}
+nav a:focus-visible{outline:3px solid #2a0845;outline-offset:-4px}
+.time{display:grid;gap:0;margin-top:16px}
+.time li{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;padding:14px 0;border-top:1px solid var(--line);align-items:baseline}
+.time b{font-size:30px;font-weight:800;line-height:1;color:var(--gold)}.time p{color:var(--mut)}
+.time li.now{background:var(--rose);margin-inline:-12px;padding-inline:12px;border-radius:14px;border-color:transparent}.now h3::after{content:"Happening now";font-size:14px;background:var(--gold);color:#2a0845;border-radius:20px;padding:2px 10px;display:table;margin:3px 0 4px;white-space:nowrap}.now p{color:#fff}
+#music{background:var(--plum)}
+.three{display:grid;gap:22px}.three li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px}.three svg{width:64px;height:64px;fill:none;stroke:var(--gold);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.three em{display:block;font-style:normal;font-weight:700;color:var(--gold)}
+#sing{background:var(--rose)}#sing .lead{color:#ffe3f3}#sing h2{color:#fff}
+.call{display:grid;gap:26px}.call p{width:fit-content;max-width:90%;padding:8px 18px;font-size:20px;font-weight:700;line-height:1.25;border-radius:20px 20px 20px 4px;background:#5f0d43}
+.call p.you{margin:8px 0 0 auto;background:var(--gold);color:#2a0845;border-radius:20px 20px 4px 20px;font-size:24px;font-weight:800}
+.call small{display:block;text-align:right;color:#ffe3f3;font-size:15px;margin-top:4px}
+.key{display:flex;justify-content:space-between;font-weight:700;margin-bottom:10px}
+.band{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 24px}.band li{padding:11px 0;border-top:1px solid var(--line)}.band b{display:block;font-size:21px;font-weight:800;line-height:1.15}.band span{color:var(--mut);font-size:15px}
+#food{background:var(--gold);color:#2a0845}#food h2{color:#2a0845}#food .lead{color:#4d2168}
+.menu{display:grid;gap:28px}.menu h3{border-bottom:3px solid #2a0845;padding-bottom:4px}.menu li{padding:9px 0;border-bottom:1px solid #c9973a;font-size:19px;font-weight:700;line-height:1.25}.menu span{display:block;font-size:15px;font-weight:500;color:#4d2168}
+.ask{margin-top:20px;font-size:16px}
+.rules{display:grid;gap:14px;margin-top:16px}.rules li{border-top:1px solid var(--line);padding-top:12px}.rules p{color:var(--mut)}
+footer{text-align:center;background:var(--plum)}footer q{quotes:none;display:block;font-size:22px;font-weight:700;line-height:1.3;color:var(--gold);text-wrap:balance}
+.by{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:420px;margin:28px auto 0;font-size:15px;line-height:1.3}.by img{display:block;width:72px;margin:0 auto 8px}
+@media(min-width:700px){.three,.menu{grid-template-columns:repeat(3,minmax(0,1fr))}.rules{grid-template-columns:1fr 1fr;gap:20px 32px}.three li{display:block}.call{grid-template-columns:1fr 1fr;gap:30px 48px}}
+@media(prefers-reduced-motion:no-preference){.hero svg g{transform-origin:300px 300px;animation:t 120s linear infinite}@keyframes t{to{transform:rotate(1turn)}}}
+@media(prefers-reduced-motion){html{scroll-behavior:auto}}
+</style></head><body>
+<header class="hero"><svg viewBox="0 0 600 600" aria-hidden="true"><g id="petals"></g></svg>
+<img src="b3.png" alt="B3, Bhajan Beatz Band">
+<h1>Welcome to Bhajan Beatz</h1>
+<p>Take a seat, take a breath, and sing with us.<small>Sunday, December 27, 2026, 4 to 8 PM<br>UUCD, Danbury</small></p></header>
+<nav aria-label="Sections"><a href="#evening">Evening</a><a href="#sing">Sing</a><a href="#band">Band</a><a href="#food">Food</a></nav>
+<main>
+<section id="evening"><h2>Your evening</h2><ol class="time">
+<li data-a="16:00" data-b="16:30"><b>4:00</b><div><h3>Snacks and chai</h3><p>Say hello, eat something, find your seat.</p></div></li>
+<li data-a="16:30" data-b="20:00"><b>4:30</b><div><h3>The program begins</h3><p>Bhajans for Ganesha, Shiva, Krishna, Rama, Hanuman, Govinda, Sai Baba and Devi Maa.</p></div></li>
+<li data-a="20:00" data-b="21:30"><b>8:00</b><div><h3>Dinner</h3><p>Stay, eat together, and meet the band.</p></div></li></ol></section>
+<section id="music"><h2>Three ways to feel the music</h2><p class="lead">Each bhajan is a surprise until it begins. Here is what to listen for.</p><ul class="three">
+<li><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 52C18 48 10 38 8 26c8 0 14 3 18 8M32 52c14-4 22-14 24-26-8 0-14 3-18 8M32 52c-8-10-8-26 0-40 8 14 8 30 0 40"/></svg><div><h3>Bhakti Swar</h3><em>Sit back and receive</em><p>Our singers and musicians make their offering.</p></div></li>
+<li><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 12h30v20H22l-8 8v-8H8zM44 24h12v20h-6v8l-8-8H28v-6"/></svg><div><h3>Bhakti Anubhav</h3><em>Sing it back</em><p>We sing a line and you answer. The room becomes the choir.</p></div></li>
+<li><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 26v12M21 16v32M32 8v48M43 16v32M54 26v12"/></svg><div><h3>Bhakti Sangam</h3><em>Get on your feet</em><p>Devotion meets modern beats. Clap, chant and dance.</p></div></li></ul></section>
+<section id="sing"><h2>You are in the choir</h2><p class="lead">Learn these before we start. When you hear the call, give us the answer, nice and loud.</p><div class="key"><span>We call</span><span>You answer</span></div><div class="call" id="calls"></div></section>
+<section id="band"><h2>Meet B3, your Bhajan Beatz Band</h2><p class="lead">Neighbors, parents and students from in and around Danbury.</p><ul class="band" id="people"></ul></section>
+<section id="food"><h2>What we are serving</h2><p class="lead">Snacks and chai from 4:00. Dinner at 8:00.</p><div class="menu" id="menu"></div><p class="ask">If you have a food allergy, please ask us about ingredients before you eat.</p></section>
+<section id="rules"><h2>Four small requests</h2><ul class="rules">
+<li><h3>Phones on silent</h3><p>Read this page now, then put the phone away and enjoy.</p></li>
+<li><h3>Food stays outside the hall</h3><p>Please finish your snacks before the program begins.</p></li>
+<li><h3>Stay with us in the hall</h3><p>The evening builds from one bhajan to the next.</p></li>
+<li><h3>Leave marked seats for our elders</h3><p>Look for the “Reserved for our elders” signs.</p></li></ul></section>
+</main>
+<footer><q>Music is the medium. Bhakti is the emotion. Divinity is the destination.</q><div class="by"><p><img src="ss.png" alt="">Presented by<br><b>Sai Sannidhi</b></p><p><img src="tawct.png" alt="">Powered by <b>TAWCT</b><br>Our cultural partners</p></div></footer>
+<script>{
+const $=i=>document.getElementById(i);
+const calls=[['Ganpati Bappa…','Morya!','For Ganesha, who clears the path'],['Har Har…','Mahadev!','For Shiva'],['Prem se bolo…','Jai Mata Di!','“Say it with love: victory to the Mother”'],['Jai Siya Ram','Jai Siya Ram!','For Sita and Rama. Repeat it back'],['Govinda Hari Govinda','Gokula Nandana Govinda!','For Krishna, the joy of Gokul'],['Bhajan…','Beatz!','Our password for the night']];
+const people=[['Anoushka','Vocals, keyboard'],['Bhulakshmi','Vocals'],['Lakshmi ji','Vocals'],['Nitin','Vocals, host'],['PK','Vocals'],['Pranav Jr.','Saxophone'],['Pranav Sr.','Drums, octapad'],['Prashant','Vocals'],['Pulak','Vocals, tabla, dholak'],['Rahul','Keyboard, dholak, vocals'],['Ravi','Vocals, host'],['Sam','Vocals'],['Sarada','Vocals'],['Sid','Keyboard'],['Yatin','Vocals']];
+const menu=[['Snacks and chai',[['Samosa chaat','Medium spicy'],['Onion pakoda','Medium spicy'],["Chai"]]],['Dinner',[['Vegetable biryani','With raita and salan, medium spicy'],['Paneer burji','Medium spicy'],['Gutti vankaya','Eggplant in a thick gravy, medium spicy'],['Aloo curry','Potato'],['Chapathi'],['White rice'],['Curd rice'],['Green and red chutney, pickles']]],['Something sweet',[['Gulab jamun'],['Rasamalai'],['Fruit']]]];
+$('calls').innerHTML=calls.map(c=>`<div><p>${c[0]}</p><p class="you">${c[1]}</p><small>${c[2]}</small></div>`).join('');
+$('people').innerHTML=people.map(p=>`<li><b>${p[0]}</b><span>${p[1]}</span></li>`).join('');
+$('menu').innerHTML=menu.map(m=>`<div><h3>${m[0]}</h3><ul>${m[1].map(d=>`<li>${d[0]}${d[1]?`<span>${d[1]}</span>`:''}</li>`).join('')}</ul></div>`).join('');
+$('petals').innerHTML=[[24,285,30,.16],[16,235,38,.2]].map(([n,r,w,o])=>Array.from({length:n},(_,i)=>`<path transform="rotate(${360/n*i} 300 300)" d="M300 ${300-r}q${w} 60 0 130q${-w} -70 0 -130" fill="#ffcf5c" opacity="${o}"/>`).join('')).join('');
+// Highlights the current part of the evening, only on December 27 (Eastern time)
+const mark=()=>document.querySelectorAll('.time li').forEach(l=>{const t=k=>new Date(`2026-12-27T${l.dataset[k]}:00-05:00`),n=new Date();l.classList.toggle('now',n>=t('a')&&n<t('b'))});
+mark();setInterval(mark,30000);
+}</script></body></html>
